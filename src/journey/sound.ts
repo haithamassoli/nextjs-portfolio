@@ -186,6 +186,7 @@ export function createSound() {
   };
 
   let on = false;
+  let rest: ReturnType<typeof setTimeout> | undefined;
   let place = 0;
   let stride = 0;
   let foot = 1;
@@ -238,7 +239,8 @@ export function createSound() {
         mix();
       }
       master.gain.setTargetAtTime(v ? 0.9 : 0, ctx.currentTime, v ? 0.5 : 0.12);
-      if (!v) setTimeout(() => !on && void ctx.suspend(), 700);
+      clearTimeout(rest);
+      if (!v) rest = setTimeout(() => void ctx.suspend(), 700);
     },
     /** Silence while the tab is in the background. */
     pause(hidden: boolean) {
@@ -273,6 +275,7 @@ export function createSound() {
       if (on) sfx[name]();
     },
     dispose() {
+      clearTimeout(rest);
       void ctx.close();
     },
   };

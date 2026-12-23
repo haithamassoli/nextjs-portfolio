@@ -685,7 +685,7 @@ export const newProjects: Project[] = [
 	},
 	{
 		slug: 'islam-game',
-		title: { en: 'Riwaq', ar: 'رِواق: حيّ الحكايات' },
+		title: { en: 'Riwaq: the story quarter', ar: 'رِواق: حيّ الحكايات' },
 		tagline: {
 			en: 'A story neighbourhood where children learn Islam by playing.',
 			ar: 'حيّ من الحكايات يتعلّم فيه الأطفال الإسلام باللعب.',

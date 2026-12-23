@@ -110,7 +110,13 @@ export type Light = {
   cloud?: number;
 };
 
-const col = (hex: string) => new THREE.Color(hex);
+const colours = new Map<string, THREE.Color>();
+/** One shared colour per hex. Copy it, never change it. */
+const col = (hex: string) => {
+  let c = colours.get(hex);
+  if (!c) colours.set(hex, (c = new THREE.Color(hex)));
+  return c;
+};
 
 /** The air of one world: uniforms, a sun, a fill light and the sky dome. */
 export class Air {
@@ -149,7 +155,8 @@ export class Air {
     if (opts.shadow) {
       const r = this.reach;
       key.castShadow = true;
-      key.shadow.mapSize.set(opts.shadow, opts.shadow);
+      const size = window.matchMedia("(pointer: coarse)").matches ? opts.shadow / 2 : opts.shadow;
+      key.shadow.mapSize.set(size, size);
       Object.assign(key.shadow.camera, {
         left: -r,
         right: r,
@@ -600,11 +607,15 @@ export function disposeWorld(w: World) {
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const m of mats) {
       if (!m) continue;
-      const map = (m as THREE.MeshBasicMaterial).map;
+      const { map, uniforms } = m as THREE.MeshBasicMaterial & Partial<THREE.ShaderMaterial>;
       map?.dispose();
+      for (const u of Object.values(uniforms ?? {})) {
+        if (u.value instanceof THREE.Texture) u.value.dispose();
+      }
       m.dispose();
     }
-    if (o instanceof THREE.InstancedMesh) o.dispose();
+    // Instanced meshes and the sea's mirror hold more than geometry.
+    (o as Partial<THREE.InstancedMesh>).dispose?.();
   });
   w.air.key.shadow?.map?.dispose();
 }

@@ -321,8 +321,10 @@ export default async function Journey({
               <p>{c("sky.lede")}</p>
               <ul className="groups">
                 {toolGroups.map((g, i) => (
-                  <li key={g} data-focus={`group:${i}`}>
-                    <b>{c(`sky.${g}`)}</b> <bdi>{profile.skills[g].join(", ")}</bdi>
+                  <li key={g}>
+                    <button type="button" data-focus={`group:${i}`}>
+                      <b>{c(`sky.${g}`)}</b> <bdi>{profile.skills[g].join(", ")}</bdi>
+                    </button>
                   </li>
                 ))}
               </ul>

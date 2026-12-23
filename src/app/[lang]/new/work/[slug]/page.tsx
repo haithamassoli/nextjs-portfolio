@@ -24,7 +24,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: p.tagline[lang],
     alternates: {
       canonical: `/${lang}/new/work/${slug}`,
-      languages: { en: `/en/new/work/${slug}`, ar: `/ar/new/work/${slug}` },
+      languages: {
+        en: `/en/new/work/${slug}`,
+        ar: `/ar/new/work/${slug}`,
+        "x-default": `/en/new/work/${slug}`,
+      },
     },
   };
 }

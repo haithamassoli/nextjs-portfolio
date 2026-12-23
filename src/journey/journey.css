@@ -86,6 +86,10 @@ bdi {
   outline-offset: 3px;
   border-radius: 4px;
 }
+section:focus,
+.ending:focus {
+  outline: none;
+}
 ::selection {
   background: var(--lamp);
   color: #1a1330;
@@ -132,6 +136,11 @@ bdi {
 }
 [data-live] .scene {
   opacity: 1;
+  transition-duration: 0.7s;
+}
+[data-live][data-away] .scene {
+  opacity: 0;
+  transition-duration: 0.3s;
 }
 [data-point] {
   cursor: pointer;
@@ -460,7 +469,7 @@ p {
   letter-spacing: 0;
 }
 /* The scene paints its own copy of the name, behind the rooftops. */
-[data-live] .hero h1 {
+[data-live]:not([data-away]) .hero h1 {
   opacity: 0;
 }
 .hero-say {
@@ -621,12 +630,18 @@ a:is(:hover, :focus-visible, [data-lit])[data-focus]:not(.btn) {
   display: grid;
   gap: 0.15rem;
 }
-.groups li {
+.groups button {
+  display: block;
+  width: calc(100% + 1.4rem);
   padding: 0.35rem 0.7rem;
   margin-inline: -0.7rem;
+  border: 0;
   border-radius: 8px;
+  background: none;
+  text-align: start;
+  text-shadow: inherit;
 }
-.groups li[data-lit] {
+.groups button[data-lit] {
   background: color-mix(in srgb, var(--lamp) 20%, transparent);
 }
 .groups b {
@@ -797,6 +812,7 @@ footer p {
   --way: -1;
 }
 .sheet-in {
+  min-height: 100%;
   padding: 0 clamp(20px, 5vw, 56px) 72px;
 }
 .sheet-close {

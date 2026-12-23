@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Analytics } from "@vercel/analytics/react";
 
 import "@/journey/journey.css";
+import { profile } from "@/content";
 import { useCopy } from "@/journey/copy";
 import { SITE, dirOf, isLocale, locales } from "@/libs/i18n";
 
@@ -31,6 +32,9 @@ type Props = {
   params: Promise<{ lang: string }>;
 };
 
+/** Any other language is a 404 for the whole site to answer. */
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }
@@ -48,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = c("meta.desc");
   return {
     metadataBase: new URL(SITE),
-    title,
+    title: { default: title, template: `%s | ${profile.name[lang]}` },
     description,
     // A second design of the same portfolio. Remove when it takes over `/`.
     robots: { index: false, follow: true },

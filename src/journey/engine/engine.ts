@@ -22,6 +22,10 @@ export type EngineOptions = {
   onWorld?: (index: number) => void;
   /** Every frame: the world, progress through it, and the stop reached. */
   onFrame?: (world: number, p: number, s: number) => void;
+  /** True while there is no picture of the place on screen worth showing. */
+  onHide?: (hidden: boolean) => void;
+  /** The graphics context went away, or came back. */
+  onLost?: (lost: boolean) => void;
 };
 
 const QUAD = new THREE.PlaneGeometry(2, 2);
@@ -59,8 +63,8 @@ export function createEngine(o: EngineOptions) {
       samples,
       depthBuffer: samples > 0,
     });
-  const rtA = target(4);
-  const rtB = target(4);
+  const rtA = target(coarse ? 2 : 4);
+  const rtB = target(coarse ? 2 : 4);
   const mips = [target(0), target(0), target(0), target(0)];
 
   const quad = new THREE.Mesh(QUAD);
@@ -214,14 +218,20 @@ export function createEngine(o: EngineOptions) {
 
   const ensure = (i: number) => {
     if (i < 0 || i >= o.loaders.length) return Promise.resolve();
-    pending[i] ??= o.loaders[i]().then(async (w) => {
-      if (dead) return disposeWorld(w);
-      // Compile and upload off-screen, so arriving never drops a frame.
-      frameFor(w, 0.02, -0.45);
-      await renderer.compileAsync(w.scene, w.camera).catch(() => {});
-      if (dead) return disposeWorld(w);
-      worlds[i] = w;
-    });
+    pending[i] ??= o.loaders[i]()
+      .then(async (w) => {
+        if (dead) return disposeWorld(w);
+        // Compile and upload off-screen, so arriving never drops a frame.
+        frameFor(w, 0.02, -0.45);
+        await renderer.compileAsync(w.scene, w.camera).catch(() => {});
+        if (dead) return disposeWorld(w);
+        worlds[i] = w;
+      })
+      .catch((e) => {
+        // A dropped connection: leave it a moment, then ask again.
+        console.warn(`World ${i} did not load.`, e);
+        setTimeout(() => (pending[i] = undefined), 4000);
+      });
     return pending[i]!;
   };
 
@@ -238,6 +248,18 @@ export function createEngine(o: EngineOptions) {
   let fast = 0;
   let ready = false;
   let raf = 0;
+  let paused = false;
+  let lost = false;
+  let hidden = false;
+  /** Leaving for a place far away: when the picture may come back. */
+  let away = 0;
+  /** The world whose surroundings were asked for. */
+  let wanted = -1;
+  /** The world that fills the screen, or -1 while two of them are mixed. */
+  let shown = -1;
+  let still = "";
+  let stillSince = 0;
+  let drawn = 0;
   let pinned: { world: number; p: number; s: number } | null = null;
 
   const frameFor = (w: World, p: number, s: number, dt = 0) => {
@@ -283,6 +305,12 @@ export function createEngine(o: EngineOptions) {
     return { i, a, b, m, pa: prog(a), pb: prog(b), p: prog(i), sa: stopAt(a, mid), sb: stopAt(b, mid) };
   };
 
+  const hide = (v: boolean) => {
+    if (v === hidden) return;
+    hidden = v;
+    o.onHide?.(v);
+  };
+
   const render = (now: number) => {
     raf = requestAnimationFrame(render);
     const raw = (now - last) / 1000;
@@ -293,7 +321,9 @@ export function createEngine(o: EngineOptions) {
     const goal = window.scrollY;
     // Smoothed for wheels; a reader who asked for less motion gets none of it.
     scroll = o.reduced ? goal : goal + (scroll - goal) * Math.exp(-dt * 9);
-    if (Math.abs(goal - scroll) < 0.4) scroll = goal;
+    const lag = Math.abs(goal - scroll);
+    // A leap is not a flight: do not race through everything in between.
+    if (lag < 0.4 || lag > window.innerHeight * 2.5) scroll = goal;
     pointer.lerp(pointerGoal, 1 - Math.exp(-dt * 4));
 
     let at = locate();
@@ -304,18 +334,39 @@ export function createEngine(o: EngineOptions) {
     if (at.i !== current) {
       current = at.i;
       o.onWorld?.(current);
-      void ensure(current).then(() => {
-        void ensure(current + 1);
-        void ensure(current - 1);
-      });
+    }
+    // Load the place being arrived at, not the ones being rushed past.
+    if (wanted !== current || !pending[current]) {
+      if (lag < window.innerHeight * 0.8) {
+        const here = (wanted = current);
+        void ensure(here).then(() => {
+          if (wanted !== here || !worlds[here]) return;
+          void ensure(here + 1);
+          void ensure(here - 1);
+        });
+      }
     }
     o.onFrame?.(at.i, at.p, at.i === at.a ? at.sa : at.sb);
 
     const A = worlds[at.a];
     const B = worlds[at.b];
+    // Until this place is ready, the painted sky behind the canvas stands in.
+    hide(!worlds[at.i] || now < away);
     if (!A && !B) return;
     const two = at.a !== at.b && A && B;
     const only = two ? null : ((at.i === at.a ? A : B) ?? A ?? B)!;
+    shown = !two ? worlds.indexOf(only!) : at.m < 0.25 ? at.a : at.m > 0.75 ? at.b : -1;
+
+    // Without motion a page at rest is a picture. Draw it, then leave it.
+    if (o.reduced) {
+      const now2 = `${goal} ${W} ${H} ${ratio} ${focus} ${worlds.filter(Boolean).length}`;
+      if (now2 !== still) {
+        still = now2;
+        stillSince = now;
+      }
+      if (now - stillSince > 4000 && now - drawn < 1000) return;
+      drawn = now;
+    }
 
     renderer.info.reset();
     if (only) {
@@ -379,6 +430,13 @@ export function createEngine(o: EngineOptions) {
         ratio = Math.max(0.8, ratio * 0.82);
         slow = 0;
         resize();
+      } else if (slow > 90 && rtA.samples) {
+        // The last thing to give up is smooth edges.
+        for (const t of [rtA, rtB]) {
+          t.samples = 0;
+          t.dispose();
+        }
+        slow = 0;
       } else if (fast > 900 && ratio < maxRatio) {
         ratio = Math.min(maxRatio, ratio * 1.12);
         fast = 0;
@@ -391,8 +449,8 @@ export function createEngine(o: EngineOptions) {
 
   const ray = new THREE.Raycaster();
   const at = (x: number, y: number) => {
-    const w = worlds[current];
-    if (!w?.picks) return null;
+    const w = worlds[shown];
+    if (!w?.picks || hidden) return null;
     const r = o.canvas.getBoundingClientRect();
     ray.setFromCamera(
       new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2),
@@ -409,20 +467,24 @@ export function createEngine(o: EngineOptions) {
     if (e.pointerType === "touch") return;
     pointerGoal.set((e.clientX / W) * 2 - 1, (e.clientY / H) * 2 - 1);
   };
-  const onHide = () => {
+  /** Run only while there is something to see and something to draw with. */
+  const wake = () => {
     cancelAnimationFrame(raf);
-    if (!document.hidden) {
-      last = performance.now();
-      raf = requestAnimationFrame(render);
-    }
+    if (document.hidden || paused || lost || dead) return;
+    last = performance.now();
+    raf = requestAnimationFrame(render);
   };
   const onLost = (e: Event) => {
     e.preventDefault();
-    cancelAnimationFrame(raf);
+    lost = true;
+    wake();
+    o.onLost?.(true);
   };
   const onRestored = () => {
-    last = performance.now();
-    raf = requestAnimationFrame(render);
+    lost = false;
+    still = "";
+    wake();
+    o.onLost?.(false);
   };
 
   const ro = new ResizeObserver(resize);
@@ -430,7 +492,7 @@ export function createEngine(o: EngineOptions) {
   const ro2 = new ResizeObserver(measure);
   o.sections.forEach((s) => ro2.observe(s));
   window.addEventListener("pointermove", onMove, { passive: true });
-  document.addEventListener("visibilitychange", onHide);
+  document.addEventListener("visibilitychange", wake);
   o.canvas.addEventListener("webglcontextlost", onLost);
   o.canvas.addEventListener("webglcontextrestored", onRestored);
 
@@ -442,6 +504,19 @@ export function createEngine(o: EngineOptions) {
       focus = slug;
     },
     pick: at,
+    /** Stop drawing while something else covers the scene. */
+    pause(v: boolean) {
+      if (v === paused) return;
+      paused = v;
+      wake();
+    },
+    /** Fade out, `go` to a place far away, and fade in once it is there. */
+    leap(go: () => void) {
+      if (o.reduced || lost) return go();
+      away = performance.now() + 900;
+      hide(true);
+      setTimeout(go, 320);
+    },
     /** Development only: hold one world still to look at it. */
     pin(world: number | null, s = 0) {
       const n = world === null ? 0 : stops[world].length;
@@ -460,13 +535,15 @@ export function createEngine(o: EngineOptions) {
       ro.disconnect();
       ro2.disconnect();
       window.removeEventListener("pointermove", onMove);
-      document.removeEventListener("visibilitychange", onHide);
+      document.removeEventListener("visibilitychange", wake);
       o.canvas.removeEventListener("webglcontextlost", onLost);
       o.canvas.removeEventListener("webglcontextrestored", onRestored);
       worlds.forEach((w) => w && disposeWorld(w));
       [rtA, rtB, ...mips].forEach((r) => r.dispose());
       [bright, blur, grade].forEach((m) => m.dispose());
       renderer.dispose();
+      // Browsers keep few contexts. In development the canvas is used again.
+      if (process.env.NODE_ENV === "production") renderer.forceContextLoss();
     },
   };
 }

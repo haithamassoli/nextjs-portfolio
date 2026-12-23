@@ -8,7 +8,7 @@ import type { Engine } from "../engine/engine";
 import type { WorldData } from "../engine/worlds";
 import { places as stops } from "../places";
 import { clock, prayerTimes } from "../prayer";
-import type { Sound } from "../sound";
+import { createSound, type Sound } from "../sound";
 
 /* --------------------------------------------------------------------------
    Everything that is not words: the canvas behind the page, the day drawn
@@ -135,6 +135,8 @@ export default function Stage({ lang, other, places, labels: l, world }: Props) 
             sky: { groups, days, rtl: dir < 0, portrait: innerWidth < innerHeight },
           }),
           onReady: () => root.setAttribute("data-live", ""),
+          onHide: (v) => root.toggleAttribute("data-away", v),
+          onLost: (v) => root.toggleAttribute("data-live", !v),
           onWorld: (i) => sound.current?.place(i),
           onFrame: (i, _, s) => {
             sound.current?.move(i, s, before);
@@ -149,6 +151,7 @@ export default function Stage({ lang, other, places, labels: l, world }: Props) 
     return () => {
       gone = true;
       root.removeAttribute("data-live");
+      root.removeAttribute("data-away");
       engine.current?.dispose();
       engine.current = null;
       sound.current?.dispose();
@@ -194,7 +197,24 @@ export default function Stage({ lang, other, places, labels: l, world }: Props) 
         light(slug);
       });
     };
+    /** A link to a place far down the page flies there above the clouds. */
+    const leap = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
+      const to = a && document.getElementById(a.hash.slice(1));
+      if (!to || !engine.current || e.metaKey || e.ctrlKey || e.shiftKey) return false;
+      if (Math.abs(to.getBoundingClientRect().top) < innerHeight * 2.5) return false;
+      e.preventDefault();
+      engine.current.leap(() => {
+        history.pushState(null, "", a.hash);
+        to.scrollIntoView({ behavior: "instant" });
+        // Keep the keyboard where the reader now is, as a plain link would.
+        to.tabIndex = -1;
+        to.focus({ preventScroll: true });
+      });
+      return true;
+    };
     const click = (e: MouseEvent) => {
+      if (leap(e)) return;
       const link = (e.target as Element).closest?.("a[data-open]");
       if (link) {
         if (!e.metaKey && !e.ctrlKey) sound.current?.play("open");
@@ -228,17 +248,17 @@ export default function Stage({ lang, other, places, labels: l, world }: Props) 
   useEffect(() => {
     if (wasOpen.current && !open) sound.current?.play("close");
     wasOpen.current = open;
+    // On a small screen the sheet covers everything; rest the graphics chip.
+    engine.current?.pause(open && window.matchMedia("(max-width: 54rem)").matches);
   }, [open]);
 
-  const toggle = async () => {
+  const toggle = () => {
     const next = !on;
     setOn(next);
-    if (next && !sound.current) {
-      const { createSound } = await import("../sound");
-      sound.current = createSound();
-    }
-    sound.current?.enable(next);
+    // Made inside the click itself: Safari allows sound to start nowhere else.
+    if (next) sound.current ??= createSound();
     sound.current?.place(place);
+    sound.current?.enable(next);
   };
 
   return (
