@@ -26,7 +26,7 @@ const paths: {
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
 
-  return paths.flatMap(({ path, priority, changeFrequency }) =>
+  const pages = paths.flatMap(({ path, priority, changeFrequency }) =>
     locales.map((lang) => ({
       url: `${SITE}/${lang}${path}`,
       lastModified,
@@ -40,4 +40,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       },
     })),
   );
+  // The game is one page for both languages, so it has no alternates.
+  return [
+    ...pages,
+    { url: `${SITE}/game`, lastModified, changeFrequency: "monthly", priority: 0.8 },
+  ];
 }

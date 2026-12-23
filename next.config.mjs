@@ -10,6 +10,8 @@ const nextConfig = {
       { source: "/", destination: "/en", permanent: false },
       { source: "/blog", destination: "/en/blog", permanent: true },
       { source: "/hire-me", destination: "/en/hire-me", permanent: true },
+      // The game is one page that speaks both languages.
+      { source: "/:lang(en|ar)/game", destination: "/game?lang=:lang", permanent: false },
     ];
   },
   typescript: {

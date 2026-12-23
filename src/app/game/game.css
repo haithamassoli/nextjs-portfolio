@@ -1,0 +1,1031 @@
+/* The interface is made of what Amman's walls carry: enamel street plates with
+   a white line inside the edge, over the night sky. */
+
+:root {
+  color-scheme: dark;
+  --night: #10204a;
+  --deep: #0b1738;
+  --enamel: #123f6d;
+  --white: #fbf6ea;
+  --soft: #c3cbe2;
+  --lamp: #ffc65c;
+  --line: rgb(251 246 234 / 0.2);
+  --body: var(--font-latin), var(--font-arabic), system-ui, sans-serif;
+  --gap: max(16px, env(safe-area-inset-left));
+}
+:lang(ar) {
+  --body: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+html[data-wait] body {
+  visibility: hidden;
+}
+body {
+  min-height: 100dvh;
+  background: var(--deep);
+  color: var(--white);
+  font: 400 1rem/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+:lang(ar) body {
+  line-height: 1.75;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+a {
+  color: inherit;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), var(--font-arabic), serif;
+  font-weight: 400;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+small {
+  font-family: var(--body);
+}
+:focus-visible {
+  outline: 3px solid var(--lamp);
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+
+.sh-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- the city */
+
+.sh-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+.sh-canvas[data-phase="play"] {
+  cursor: grab;
+}
+.sh-canvas[data-phase="play"]:active {
+  cursor: grabbing;
+}
+.sh-canvas[data-phase="loading"] {
+  opacity: 0;
+}
+.sh-canvas {
+  transition: opacity 1.2s;
+}
+
+/* ----------------------------------------------------------------- plates */
+
+.sh-sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 9px;
+  background:
+    linear-gradient(170deg, rgb(255 255 255 / 0.2), transparent 38%),
+    var(--sign, var(--enamel));
+  box-shadow:
+    inset 0 0 0 4px var(--sign, var(--enamel)),
+    inset 0 0 0 6px rgb(251 246 234 / 0.92),
+    0 10px 28px rgb(4 9 28 / 0.4);
+  color: #fff;
+}
+.sh-sign h2 {
+  font-size: 1.5rem;
+}
+.sh-sign small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: rgb(255 255 255 / 0.9);
+}
+
+.sh-plate {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 2.1em;
+  height: 2.1em;
+  padding-inline: 0.3em;
+  border-radius: 5px;
+  background: var(--enamel);
+  box-shadow: inset 0 0 0 2px #fff;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  line-height: 1;
+}
+
+.sh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 2px solid rgb(251 246 234 / 0.55);
+  border-radius: 7px;
+  background: transparent;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+.sh-btn:hover {
+  background: rgb(251 246 234 / 0.14);
+  border-color: var(--white);
+}
+.sh-btn:active {
+  transform: translateY(2px);
+}
+.sh-btn-main {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: #2a1a02;
+}
+.sh-btn-main:hover {
+  border-color: #ffdb92;
+  background: #ffdb92;
+}
+.sh-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ------------------------------------------------------------------ title */
+
+.sh-title {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(20px, 5vw, 64px);
+  background: linear-gradient(
+    to top,
+    rgb(11 23 56 / 0.94) 0,
+    rgb(11 23 56 / 0.72) 34%,
+    transparent 74%
+  );
+}
+.sh-title-in {
+  max-width: 35rem;
+}
+.sh-title h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.18em;
+  font-size: clamp(3.4rem, 11vw, 7.5rem);
+  line-height: 1;
+  text-wrap: nowrap;
+}
+:lang(ar) .sh-title h1 {
+  font-size: clamp(4rem, 13vw, 8.5rem);
+  line-height: 1.1;
+}
+.sh-title h1 svg {
+  flex: none;
+  width: 0.72em;
+}
+.sh-title p {
+  margin-top: 14px;
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}
+.sh-title .sh-title-by {
+  margin-top: 8px;
+  color: var(--soft);
+}
+.sh-title .sh-links {
+  margin-top: 26px;
+}
+.sh-lang {
+  position: absolute;
+  top: clamp(16px, 3vw, 32px);
+  inset-inline-end: clamp(16px, 3vw, 32px);
+  background: rgb(11 23 56 / 0.5);
+}
+.sh-start {
+  position: relative;
+  min-width: 11.5rem;
+  overflow: hidden;
+}
+.sh-start:disabled {
+  cursor: progress;
+  border-color: var(--lamp);
+  background: linear-gradient(var(--lamp), var(--lamp)) no-repeat 0 0 /
+    calc(var(--p) * 100%) 100% rgb(255 198 92 / 0.3);
+  color: #fff;
+  text-shadow: 0 1px 4px rgb(42 26 2 / 0.9);
+  transition: background-size 0.4s;
+}
+:lang(ar) .sh-start:disabled {
+  background-position: 100% 0;
+}
+
+/* -------------------------------------------------------------------- HUD */
+
+.sh-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.sh-hud > * {
+  pointer-events: auto;
+}
+.sh-place {
+  position: absolute;
+  top: var(--gap);
+  inset-inline-start: var(--gap);
+  max-width: min(23rem, calc(100vw - 32px));
+}
+.sh-place svg {
+  flex: none;
+  width: 44px;
+}
+.sh-quest {
+  width: fit-content;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 7px;
+  background: rgb(11 23 56 / 0.78);
+  font-size: 0.9375rem;
+  animation: sh-drop 0.35s both;
+}
+.sh-quest b {
+  margin-inline-start: 0.8em;
+  color: var(--lamp);
+}
+.sh-tools {
+  position: absolute;
+  top: var(--gap);
+  inset-inline-end: var(--gap);
+  display: flex;
+  gap: 6px;
+}
+.sh-tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: rgb(11 23 56 / 0.78);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.sh-tool:hover,
+.sh-tool[aria-pressed="true"] {
+  background: var(--enamel);
+}
+.sh-tool svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sh-tool-text {
+  font-weight: 700;
+}
+.sh-tool span {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  padding: 3px 10px;
+  border-radius: 5px;
+  background: var(--deep);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.sh-tool:hover span,
+.sh-tool:focus-visible span {
+  opacity: 1;
+}
+.sh-counts {
+  position: absolute;
+  bottom: var(--gap);
+  inset-inline-start: var(--gap);
+  display: flex;
+  gap: 18px;
+  padding: 8px 16px;
+  border-radius: 7px;
+  background: rgb(11 23 56 / 0.78);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+.sh-counts div {
+  display: flex;
+  gap: 7px;
+}
+.sh-counts dt {
+  color: var(--soft);
+}
+.sh-counts dd {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sh-counts i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--soft);
+}
+.sh-keys {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  display: flex;
+  gap: 18px;
+  padding: 10px 18px;
+  border-radius: 9px;
+  background: rgb(11 23 56 / 0.82);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: sh-fade 0.6s 1.6s both;
+  pointer-events: none;
+}
+.sh-keys div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sh-keys dt,
+kbd {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--white);
+  color: #14234d;
+  font: 700 0.8125rem/1.5 var(--font-latin);
+}
+
+/* The engine moves this button's corner to the thing it names. */
+.sh-prompt {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.sh-prompt[data-on] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sh-prompt > span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 16rem;
+  padding: 8px 16px 9px;
+  border-radius: 9px;
+  background: var(--white);
+  box-shadow: 0 8px 24px rgb(4 9 28 / 0.4);
+  color: #14234d;
+  transform: translate(-50%, -8px);
+}
+.sh-prompt[data-on] > span {
+  animation: sh-pop 0.22s both cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.sh-prompt strong {
+  font: 400 1.1875rem/1.2 var(--font-display);
+  text-wrap: balance;
+}
+.sh-prompt em {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-style: normal;
+}
+.sh-prompt kbd {
+  background: #14234d;
+  color: #fff;
+}
+.sh-prompt:focus-visible {
+  outline: 0;
+}
+.sh-prompt:focus-visible > span {
+  outline: 3px solid var(--lamp);
+}
+
+/* ------------------------------------------------------------------ cards */
+
+.sh-panel {
+  position: fixed;
+  top: 76px;
+  inset-inline-end: var(--gap);
+  display: flex;
+  flex-direction: column;
+  width: min(25.5rem, calc(100vw - 32px));
+  max-height: calc(100dvh - 100px);
+  border-radius: 11px;
+  background: var(--night);
+  box-shadow: 0 18px 50px rgb(4 9 28 / 0.55);
+  animation: sh-hang 0.5s both cubic-bezier(0.2, 1.1, 0.3, 1);
+  transform-origin: 50% 0;
+}
+.sh-panel .sh-sign {
+  flex: none;
+  padding-inline-end: 12px;
+  box-shadow:
+    inset 0 0 0 4px var(--sign),
+    inset 0 0 0 6px rgb(251 246 234 / 0.92);
+}
+.sh-panel .sh-sign h2 {
+  flex: 1;
+  min-width: 0;
+}
+.sh-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-block: -6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font: 400 1.75rem/1 var(--font-latin);
+}
+.sh-x:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+.sh-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 22px;
+  border-radius: 0 0 11px 11px;
+}
+.sh-body:focus-visible {
+  outline-offset: -3px;
+}
+.sh-body > * + * {
+  margin-top: 13px;
+}
+.sh-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 6px;
+  background: var(--deep);
+  object-fit: cover;
+  object-position: top;
+}
+.sh-lead {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.sh-quiet {
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.sh-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.sh-tags li {
+  padding: 2px 10px;
+  border-radius: 5px;
+  background: rgb(251 246 234 / 0.12);
+  font-size: 0.875rem;
+}
+.sh-points {
+  display: grid;
+  gap: 7px;
+  padding-inline-start: 1.15em;
+}
+.sh-points li::marker {
+  color: var(--lamp);
+}
+.sh-bars {
+  display: grid;
+  gap: 9px;
+}
+.sh-bars dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.sh-bars i {
+  height: 10px;
+  border-radius: 3px;
+  background: #43c463;
+}
+.sh-bars dt {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: start;
+}
+:lang(ar) .sh-bars dt {
+  text-align: right;
+}
+.sh-facts {
+  display: grid;
+  gap: 10px;
+}
+.sh-facts dt {
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.sh-facts dd {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ----------------------------------------------------------------- toasts */
+
+.sh-toasts {
+  position: fixed;
+  top: calc(var(--gap) + 4px);
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.sh-toast {
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: min(26rem, calc(100vw - 32px));
+  padding: 11px 22px 12px;
+  border-radius: 9px;
+  background: var(--white);
+  box-shadow: 0 12px 34px rgb(4 9 28 / 0.45);
+  color: #14234d;
+  text-align: center;
+  animation: sh-hang 0.45s both cubic-bezier(0.2, 1.1, 0.3, 1);
+}
+.sh-toast strong {
+  font: 400 1.375rem/1.25 var(--font-display);
+}
+.sh-toast span {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.sh-toast[data-tone="hill"] {
+  background: var(--lamp);
+  color: #2a1a02;
+}
+.sh-toast[data-tone="dhikr"] {
+  background: #1d5b4b;
+  color: #fff;
+}
+
+/* -------------------------------------------------------------------- map */
+
+.sh-map {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sh-map > * {
+  pointer-events: auto;
+}
+.sh-map-head {
+  position: absolute;
+  top: calc(var(--gap) + 2px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  text-shadow: 0 2px 12px rgb(4 9 28 / 0.8);
+  transform: translateX(-50%);
+}
+.sh-map-head h2 {
+  font-size: 2.25rem;
+}
+.sh-stop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.sh-stop .sh-sign {
+  position: absolute;
+  display: grid;
+  gap: 0;
+  width: max-content;
+  padding: 11px 20px 12px;
+  text-align: center;
+  transform: translate(-50%, -100%);
+  transition: transform 0.15s;
+}
+.sh-stop strong {
+  font: 400 1.1875rem/1.2 var(--font-display);
+}
+.sh-stop .sh-sign[data-lit]::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  inset-inline-end: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--lamp);
+  box-shadow: 0 0 18px var(--lamp);
+}
+.sh-stop:hover .sh-sign {
+  transform: translate(-50%, calc(-100% - 5px));
+}
+.sh-stop:focus-visible {
+  outline: 0;
+}
+.sh-stop:focus-visible .sh-sign {
+  outline: 3px solid var(--lamp);
+  outline-offset: 3px;
+}
+.sh-map-back {
+  position: absolute;
+  bottom: calc(var(--gap) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.sh-map-back:active {
+  transform: translate(-50%, 2px);
+}
+
+/* ------------------------------------------------------------------ touch */
+
+.sh-touch {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 22px max(26px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.sh-touch > * {
+  pointer-events: auto;
+}
+.sh-stick {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border: 2px solid rgb(251 246 234 / 0.5);
+  border-radius: 50%;
+  background: rgb(11 23 56 / 0.42);
+  touch-action: none;
+}
+.sh-stick i {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 4px 14px rgb(4 9 28 / 0.5);
+  pointer-events: none;
+}
+.sh-pads {
+  display: flex;
+  gap: 12px;
+}
+.sh-pads button {
+  width: 76px;
+  height: 76px;
+  border: 2px solid rgb(251 246 234 / 0.5);
+  border-radius: 50%;
+  background: rgb(11 23 56 / 0.6);
+  font-weight: 700;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sh-pads button:active {
+  transform: scale(0.94);
+}
+.sh-pads button[data-ready] {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: #2a1a02;
+}
+
+/* --------------------------------------------------------------- notebook */
+
+.sh-book {
+  position: relative;
+  z-index: 4;
+  min-height: 100dvh;
+  background: var(--deep);
+  outline: 0;
+}
+.sh-book-in {
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 40px) 96px;
+}
+.sh-book-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+.sh-book h1 {
+  font-size: clamp(2.5rem, 7vw, 4.25rem);
+}
+.sh-book nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  margin: 26px -8px 0;
+  padding: 10px 0;
+  overflow-x: auto;
+  background: var(--deep);
+  scrollbar-width: none;
+}
+.sh-book nav a {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sh-book nav a:hover {
+  background: rgb(251 246 234 / 0.12);
+}
+.sh-book section {
+  padding-top: 52px;
+  scroll-margin-top: 24px;
+}
+.sh-book section > h2 {
+  margin-bottom: 20px;
+  padding-inline-start: 14px;
+  border-inline-start: 7px solid var(--enamel);
+  font-size: clamp(1.75rem, 4vw, 2.375rem);
+}
+.sh-book section > * + h2 {
+  margin-top: 48px;
+}
+.sh-book h2 small,
+.sh-book h3 small {
+  display: block;
+  margin-top: 4px;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.sh-book section > p {
+  max-width: 44rem;
+}
+.sh-book section > p + p {
+  margin-top: 12px;
+}
+.sh-book section > * + :is(.sh-bars, .sh-facts, .sh-links) {
+  margin-top: 20px;
+}
+.sh-shops {
+  display: grid;
+  gap: 38px 44px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  padding: 0;
+  list-style: none;
+}
+.sh-shops h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.375rem;
+}
+.sh-shops li > * + * {
+  margin-top: 10px;
+}
+.sh-shops .sh-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 0.9375rem;
+}
+.sh-shops .sh-btn-main {
+  border-color: rgb(251 246 234 / 0.55);
+  background: rgb(251 246 234 / 0.14);
+  color: inherit;
+}
+.sh-open {
+  font: 700 0.8125rem/1.4 var(--body);
+  color: var(--lamp);
+}
+.sh-book article + article {
+  margin-top: 30px;
+}
+.sh-book article h3 {
+  margin-bottom: 10px;
+  font-size: 1.375rem;
+}
+.sh-book article > p,
+.sh-book article > ul {
+  max-width: 46rem;
+}
+.sh-book footer {
+  margin-top: 64px;
+}
+.sh-reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.sh-reset p {
+  width: 100%;
+}
+
+/* ----------------------------------------------------------------- motion */
+
+@keyframes sh-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sh-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes sh-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.86);
+  }
+}
+/* A plate being hung: it drops onto its screws and settles. */
+@keyframes sh-hang {
+  from {
+    opacity: 0;
+    transform: translateY(-22px) rotate(-2.2deg);
+  }
+}
+
+/* ------------------------------------------------------------------ small */
+
+@media (max-width: 900px) {
+  .sh-keys {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --gap: max(10px, env(safe-area-inset-top));
+  }
+  .sh-tool {
+    width: 42px;
+    height: 42px;
+  }
+  .sh-place {
+    top: calc(var(--gap) + 50px);
+    max-width: calc(100vw - 20px);
+  }
+  .sh-place .sh-sign {
+    padding: 11px 15px;
+  }
+  .sh-place svg {
+    width: 36px;
+  }
+  .sh-sign h2 {
+    font-size: 1.25rem;
+  }
+  .sh-counts {
+    top: var(--gap);
+    bottom: auto;
+    height: 42px;
+    align-items: center;
+    padding-block: 0;
+  }
+  .sh-counts div + div {
+    display: none;
+  }
+  .sh-panel {
+    top: calc(var(--gap) + 50px);
+    inset-inline: 10px;
+    width: auto;
+    max-height: 47dvh;
+  }
+  .sh-body {
+    padding: 14px 16px 18px;
+  }
+  .sh-cover {
+    aspect-ratio: 2 / 1;
+  }
+  .sh-toasts {
+    top: calc(var(--gap) + 172px);
+  }
+}
+/* Seven hills side by side don't fit a phone held upright: list the stops. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .sh-map {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    align-content: end;
+    padding: 0 12px max(20px, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, rgb(11 23 56 / 0.92) 30%, transparent 85%);
+  }
+  .sh-map-head,
+  .sh-map-back {
+    position: static;
+    grid-column: 1 / -1;
+    width: auto;
+    transform: none;
+  }
+  .sh-stop {
+    position: static;
+    width: auto;
+    height: auto;
+    transform: none !important;
+    visibility: visible !important;
+  }
+  .sh-stop .sh-sign,
+  .sh-stop:hover .sh-sign {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    align-content: center;
+    transform: none;
+  }
+}
+/* Phones held sideways: no room to stack anything. */
+@media (max-height: 480px) {
+  .sh-panel {
+    top: 60px;
+    max-height: calc(100dvh - 70px);
+    width: min(21rem, 48vw);
+    inset-inline: auto var(--gap);
+  }
+  .sh-map-head p {
+    display: none;
+  }
+  .sh-stick {
+    width: 108px;
+    height: 108px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
