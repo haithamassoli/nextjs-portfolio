@@ -87,12 +87,18 @@ export default function Game({ data }: { data: GameData }) {
   const engine = useRef<Engine | null>(null);
   const audio = useRef<GameAudio | null>(null);
   const [hint, setHint] = useState(true);
+  const bookButton = useRef<HTMLButtonElement>(null);
+  const byKeyboard = useRef(false);
 
   const setLang = (next: Locale) => {
     store.set({ lang: next });
     document.documentElement.lang = next;
     document.documentElement.dir = dirOf(next);
     remember("seven-hills:lang", next);
+    // A link with ?lang= would otherwise win again on reload.
+    const url = new URL(location.href);
+    url.searchParams.set("lang", next);
+    history.replaceState(null, "", url);
   };
 
   // --- start the city once
@@ -155,10 +161,16 @@ export default function Game({ data }: { data: GameData }) {
   }, [data, store]);
 
   const book = (open: boolean) => {
+    if (open) byKeyboard.current = document.activeElement === bookButton.current;
     store.set({ journal: open });
-    engine.current?.pause(open);
     audio.current?.page();
   };
+  // Closing the notebook hands focus back to the button that opened it.
+  useEffect(() => {
+    if (journal || !byKeyboard.current) return;
+    byKeyboard.current = false;
+    bookButton.current?.focus();
+  }, [journal]);
 
   const begin = () => {
     void audio.current?.resume();
@@ -201,15 +213,16 @@ export default function Game({ data }: { data: GameData }) {
       if (e.code === "Escape") {
         if (s.journal && s.phase !== "failed") {
           store.set({ journal: false });
-          engine.current?.pause(false);
         } else if (s.phase === "map") engine.current?.setPhase("play");
         else if (s.panel) engine.current?.closePanel();
         return;
       }
       if (s.journal) return;
       // A focused button or link keeps its own Enter and Space.
-      const onControl = (e.target as HTMLElement).closest?.("a, button, .sh-body");
-      if (onControl && ["Enter", "Space"].includes(e.code)) return;
+      const at = e.target as HTMLElement;
+      if (at.closest?.("a, button, .sh-body") && ["Enter", "Space"].includes(e.code)) return;
+      // And a focused card scrolls with the arrows.
+      if (at.closest?.(".sh-body") && e.code.startsWith("Arrow")) return;
       if (s.phase === "play") {
         if (e.code in MOVES || e.code.startsWith("Shift")) {
           held.add(e.code);
@@ -295,6 +308,7 @@ export default function Game({ data }: { data: GameData }) {
   const started = progress.seen.length > 0;
   const loading = phase === "loading";
   const showCity = !journal && phase !== "failed";
+  const prompting = showCity && phase === "play" && focus !== null && !panel;
 
   return (
     <>
@@ -339,7 +353,7 @@ export default function Game({ data }: { data: GameData }) {
               >
                 {loading ? t.building : started ? t.resume : t.start}
               </button>
-              <button type="button" className="sh-btn" onClick={() => book(true)}>
+              <button ref={bookButton} type="button" className="sh-btn" onClick={() => book(true)}>
                 {t.list}
               </button>
             </div>
@@ -349,7 +363,7 @@ export default function Game({ data }: { data: GameData }) {
 
       {/* -------------------------------------------------------------- HUD */}
       {showCity && (phase === "play" || phase === "map") && (
-        <div className="sh-hud" onPointerUp={release}>
+        <div className="sh-hud" data-touch={state.touch || undefined} onPointerUp={release}>
           <div className="sh-place" hidden={phase === "map"}>
             <div className="sh-sign" style={{ "--sign": "#123f6d" } as CSSProperties}>
               <Star
@@ -387,7 +401,7 @@ export default function Game({ data }: { data: GameData }) {
               <Icon d={ICONS.map} />
               <span>{t.map}</span>
             </button>
-            <button type="button" className="sh-tool" onClick={() => book(true)}>
+            <button ref={bookButton} type="button" className="sh-tool" onClick={() => book(true)}>
               <Icon d={ICONS.book} />
               <span>{t.book}</span>
             </button>
@@ -470,8 +484,9 @@ export default function Game({ data }: { data: GameData }) {
         ref={prompt}
         type="button"
         className="sh-prompt"
-        data-on={(showCity && phase === "play" && focus !== null && !panel) || undefined}
-        tabIndex={focus ? 0 : -1}
+        data-on={prompting || undefined}
+        aria-hidden={!prompting}
+        tabIndex={prompting ? 0 : -1}
         onPointerUp={release}
         onClick={() => engine.current?.act()}
       >
@@ -527,16 +542,18 @@ export default function Game({ data }: { data: GameData }) {
       </div>
 
       {/* ------------------------------------------------------------ cards */}
-      {showCity && panel && (
-        <PanelCard
-          key={panelKey(panel)}
-          data={data}
-          lang={lang}
-          panel={panel}
-          progress={progress}
-          onClose={() => engine.current?.closePanel()}
-        />
-      )}
+      <div aria-live="polite">
+        {showCity && panel && (
+          <PanelCard
+            key={panelKey(panel)}
+            data={data}
+            lang={lang}
+            panel={panel}
+            progress={progress}
+            onClose={() => engine.current?.closePanel()}
+          />
+        )}
+      </div>
       <div className="sh-toasts" role="status">
         {showCity && toast && phase === "play" && (
           <p key={toast.id} className="sh-toast" data-tone={toast.tone}>

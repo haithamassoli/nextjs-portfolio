@@ -29,8 +29,8 @@ export const githubProjects: RepoProject[] = [
       ar: "اقرأ القرآن، وتدبّر آياته، وراجع حفظك.",
     },
     summary: {
-      en: "A Quran app for Android, iOS and the web. It holds all 604 pages of the mushaf offline, puts tafsir beside the page, and follows your recitation with a model that runs on the device.",
-      ar: "تطبيق للقرآن الكريم على أندرويد وiOS والويب. يضم صفحات المصحف الـ604 دون اتصال، ويعرض التفسير مع الصفحة، ويتابع تسميعك بنموذج يعمل على جهازك.",
+      en: "A Quran app for Android, iOS and the web. It holds all 604 pages of the mushaf offline, puts tafsir beside the page and, in the phone apps, follows your recitation with a model that runs on the device.",
+      ar: "تطبيق للقرآن الكريم على أندرويد وiOS والويب. يضم صفحات المصحف الـ604 دون اتصال، ويعرض التفسير مع الصفحة، ويتابع تسميعك في تطبيقي الهاتف بنموذج يعمل على جهازك.",
     },
     category: "mobile",
     status: "live",
@@ -229,8 +229,8 @@ export const githubProjects: RepoProject[] = [
       ar: "يؤرشف قنوات الدروس ويفرّغ كل تسجيل فيها.",
     },
     summary: {
-      en: "The pipeline behind Kashaf. It copies Telegram channels to storage, resumes after any interruption without losing a message, and turns the audio into searchable transcripts.",
-      ar: "خط المعالجة خلف «كشّاف». ينسخ قنوات تيليجرام إلى التخزين، ويستأنف بعد أي انقطاع دون فقد رسالة، ويحوّل الصوت إلى نصوص قابلة للبحث.",
+      en: "The new pipeline for Kashaf. It copies Telegram channels to storage, resumes after any interruption without losing a message, and turns the audio into searchable transcripts.",
+      ar: "خط المعالجة الجديد لمنصة «كشّاف». ينسخ قنوات تيليجرام إلى التخزين، ويستأنف بعد أي انقطاع دون فقد رسالة، ويحوّل الصوت إلى نصوص قابلة للبحث.",
     },
     category: "ai",
     status: "wip",

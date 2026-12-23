@@ -58,12 +58,11 @@ export type Stats = {
 export type GameData = {
   name: I18n;
   title: I18n;
-  tagline: I18n;
   location: I18n;
   about: { en: string[]; ar: string[] };
   email: string;
   phone: string;
-  links: { github: string; linkedin: string; resume: string; website: string };
+  links: { github: string; linkedin: string; resume: string };
   shops: Shop[];
   jobs: Job[];
   certs: Cert[];

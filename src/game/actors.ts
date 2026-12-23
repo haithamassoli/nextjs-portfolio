@@ -430,18 +430,19 @@ export function createKites(material: Material, tints: string[]) {
     group.add(mesh);
     return mesh;
   });
-  const born = tints.map(() => -1);
+  const born: (number | null)[] = tints.map(() => null);
   return {
     group,
     launch(i: number, time: number) {
-      if (born[i] >= 0) return;
+      if (born[i] !== null) return;
       born[i] = time;
       kites[i].visible = true;
     },
     update(time: number, homes: { x: number; z: number; top: number }[]) {
       kites.forEach((kite, i) => {
-        if (born[i] < 0) return;
-        const t = clamp((time - born[i]) / 5, 0, 1);
+        const since = born[i];
+        if (since === null) return;
+        const t = clamp((time - since) / 5, 0, 1);
         const rise = 1 - (1 - t) ** 3;
         const home = homes[i];
         kite.position.set(
@@ -543,7 +544,6 @@ export type Ball = {
   x: number; y: number; z: number;
   vx: number; vy: number; vz: number;
   mesh: Mesh;
-  scored: number;
 };
 
 export function createBall(material: Material, x: number, y: number, z: number): Ball {
@@ -557,5 +557,5 @@ export function createBall(material: Material, x: number, y: number, z: number):
   }
   const mesh = new Mesh(b.build(), material);
   mesh.castShadow = true;
-  return { x, y: y + 0.32, z, vx: 0, vy: 0, vz: 0, mesh, scored: 0 };
+  return { x, y: y + 0.32, z, vx: 0, vy: 0, vz: 0, mesh };
 }

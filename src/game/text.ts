@@ -20,7 +20,6 @@ const en = {
   keysUse: "Open",
   keysMap: "Map",
   keysBook: "Notebook",
-  keysLook: "Drag to look around",
   climb: "Pick a hill and climb it",
   allDone: "Every hill is lit",
   hillLit: "This hill is lit",
@@ -50,7 +49,6 @@ const en = {
   vscode: "VS Code",
   study: "Read the case study",
   newTab: "opens in a new tab",
-  toolsTitle: "What I use",
   about: "About me",
   work: "Work",
   education: "Education",
@@ -67,7 +65,6 @@ const en = {
   contributions: "{n} contributions on {days} days of the past year.",
   streak: "{n} days in a row, up to today.",
   hours: "{n} hours of coding tracked.",
-  hoursIn: "{n} hours",
   rest: "Other",
   stale: "Live numbers weren't available, so these are the last recorded ones.",
   finaleTitle: "The city is lit",
@@ -83,7 +80,6 @@ const en = {
   resetYes: "Yes, start over",
   resetNo: "Keep my progress",
   bookBack: "Back to the city",
-  bookPlay: "Walk the city instead",
   silent: "The sounds are all made in your browser. There is no music, on purpose.",
 };
 
@@ -104,7 +100,6 @@ const ar: typeof en = {
   keysUse: "افتح",
   keysMap: "الخريطة",
   keysBook: "الدفتر",
-  keysLook: "اسحب لتنظر حولك",
   climb: "اختر جبلًا واصعده",
   allDone: "كل الجبال مضاءة",
   hillLit: "هذا الجبل مضاء",
@@ -134,7 +129,6 @@ const ar: typeof en = {
   vscode: "VS Code",
   study: "اقرأ تفاصيل المشروع",
   newTab: "يفتح في تبويب جديد",
-  toolsTitle: "ما أستخدمه",
   about: "عنّي",
   work: "الخبرات",
   education: "التعليم",
@@ -150,7 +144,6 @@ const ar: typeof en = {
   contributions: "المساهمات في السنة الماضية: {n}. الأيام النشطة: {days}.",
   streak: "الأيام المتتالية حتى اليوم: {n}.",
   hours: "ساعات البرمجة المسجّلة: {n}.",
-  hoursIn: "{n} ساعة",
   rest: "أخرى",
   stale: "تعذّر جلب الأرقام المباشرة، فهذه آخر أرقام مسجّلة.",
   finaleTitle: "أضاءت المدينة",
@@ -166,7 +159,6 @@ const ar: typeof en = {
   resetYes: "نعم، ابدأ من جديد",
   resetNo: "أبقِ تقدّمي",
   bookBack: "عُد إلى المدينة",
-  bookPlay: "تجوّل في المدينة بدلًا من ذلك",
   silent: "كل الأصوات تُصنع في متصفحك، ولا موسيقى هنا، عن قصد.",
 };
 
@@ -195,3 +187,11 @@ export const fill = (text: string, vars: Record<string, string | number>) =>
 /** Latin digits in both languages, as on the main site. */
 export const num = (lang: Locale, n: number) =>
   new Intl.NumberFormat(lang === "ar" ? "ar-u-nu-latn" : "en").format(n);
+
+/** "253 hours", with Arabic's own plurals. */
+export const hoursIn = (lang: Locale, n: number) =>
+  new Intl.NumberFormat(lang === "ar" ? "ar-u-nu-latn" : "en", {
+    style: "unit",
+    unit: "hour",
+    unitDisplay: "long",
+  }).format(n);

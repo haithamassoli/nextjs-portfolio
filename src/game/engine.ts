@@ -157,7 +157,7 @@ export async function createEngine({
     open: number;
     /** Seconds since E was pressed, or -1. */
     opening: number;
-    poster: Mesh | null;
+    poster: ReturnType<typeof posterMesh> | null;
     lamp: number;
     pool: number;
   };
@@ -367,6 +367,18 @@ export async function createEngine({
   let ballReset = -1;
   let shake = 0;
 
+  /** Lets go of every control. A stick or key may vanish while it is held. */
+  const halt = () => Object.assign(input, { x: 0, y: 0, run: false, stickX: 0, stickY: 0 });
+
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const later = (ms: number, run: () => void) => {
+    const id = setTimeout(() => {
+      timers.delete(id);
+      run();
+    }, ms);
+    timers.add(id);
+  };
+
   const say = (tone: "hill" | "cert" | "cat" | "dhikr", title: I18n, body?: I18n) =>
     store.set({ toast: { id: ++toastId, title, body, tone } });
 
@@ -423,20 +435,22 @@ export async function createEngine({
     return true;
   }
 
+  const finaleDue = () => hillsDone(store.get().progress) === HILLS.length && !has("finale:1");
+
   function finishHill(id: HillId) {
     const zone = zoneOf(id);
     const hill = hillById[id];
-    setTimeout(() => {
+    later(500, () => {
       audio.hill();
       say("hill", hill.name, hill.done);
-    }, 500);
+    });
     wakeHill(zone, true);
-    if (hillsDone(store.get().progress) === HILLS.length && !has("finale:1")) finaleAt = time + 6.5;
+    if (finaleDue()) finaleAt = time + 6.5;
   }
 
   function wakeHill(zone: number, staged: boolean) {
     bulbs[zone].forEach((g, i) => {
-      if (staged) setTimeout(() => glow.set(g, 1), 1500 + i * 16);
+      if (staged) later(1500 + i * 16, () => glow.set(g, 1));
       else glow.set(g, 1);
     });
     kites.launch(zone, staged ? time + 1.5 : -60);
@@ -449,6 +463,17 @@ export async function createEngine({
     s.poster = posterMesh(posterTexture(data.shops[i], store.get().lang, font));
     s.poster.position.set(s.x + POSTER.x, s.y + POSTER.y + POSTER.h / 2, s.z + 0.08);
     scene.add(s.poster);
+  }
+
+  /** Projects without a picture have their name painted on, in one language. */
+  let posterLang = store.get().lang;
+  function repaint() {
+    posterLang = store.get().lang;
+    shops.forEach(({ poster }, i) => {
+      if (!poster || data.shops[i].cover) return;
+      poster.material.map?.dispose();
+      poster.material.map = posterTexture(data.shops[i], posterLang, font);
+    });
   }
 
   /** Puts a returning visitor's city back the way they left it. */
@@ -470,7 +495,6 @@ export async function createEngine({
       n.gone = 2;
       n.sprite.visible = false;
     });
-    ball.scored = count("goal");
     HILLS.forEach((hill, i) => isDone(hill, store.get().progress) && wakeHill(i, false));
     refreshLevels();
     lit.set(level);
@@ -531,9 +555,9 @@ export async function createEngine({
       s.opening = 0;
       audio.shutter();
       mark(spot.id);
-      setTimeout(() => {
-        if (Math.hypot(P.x - spot.x, P.z - spot.z) < spot.r + 1.7) openPanel(spot);
-      }, 750);
+      later(750, () => {
+        if (phase === "play" && Math.hypot(P.x - spot.x, P.z - spot.z) < spot.r + 1.7) openPanel(spot);
+      });
     } else if (kind === "cat") {
       const i = Number(key);
       cats.pet(i);
@@ -716,7 +740,8 @@ export async function createEngine({
     const edge = pitch.hw - r;
     const mouth = Math.abs(lz) < pitch.goal - 0.2 && ball.y < pitch.y + 1.95;
     if (Math.abs(lx) > edge) {
-      if (mouth) {
+      // After a goal the ball stays in the net until it is put back.
+      if (mouth || ballReset > 0) {
         if (Math.abs(lx) > pitch.hw + 0.25 && ballReset <= 0) {
           ballReset = 1.6;
           audio.goal();
@@ -731,9 +756,10 @@ export async function createEngine({
           ball.vx *= -0.1;
           ball.vz *= 0.4;
         }
-      } else if (Math.abs(lx) < pitch.hw + 0.2) {
+      } else {
+        // However far a dribble pushed it, the line beside the goal holds.
         ball.x = pitch.x + Math.sign(lx) * edge;
-        ball.vx *= -0.6;
+        if (ball.vx * lx > 0) ball.vx *= -0.6;
         if (Math.abs(ball.vx) > 2) audio.post();
       }
     }
@@ -779,15 +805,16 @@ export async function createEngine({
     ballSpot.y = pitch.y;
     ballSpot.z = ball.z;
     if (ballReset <= 0) consider(ballSpot);
-    const found = best as Spot | null;
+    let found = best as Spot | null;
+    // A booted simulator has nothing more to offer.
+    if (found?.id.startsWith("phone:") && used(found)) found = null;
     const done = found ? used(found) : false;
     const focus = store.get().focus;
     if (found?.id !== focus?.id || (found && focus && done !== focus.done)) {
       nearest = found;
       const again = found && done && found.id.startsWith("shop:");
-      const quiet = found && done && found.id.startsWith("phone:");
       store.set({
-        focus: found && !quiet ? { id: found.id, title: found.title, verb: again ? V.look : found.verb, done } : null,
+        focus: found ? { id: found.id, title: found.title, verb: again ? V.look : found.verb, done } : null,
       });
     }
     if (panelSpot && Math.hypot(panelSpot.x - P.x, panelSpot.z - P.z) > panelSpot.r) {
@@ -989,6 +1016,9 @@ export async function createEngine({
     if (phase !== "loading") audio.whoosh();
     phase = next;
     nearest = null;
+    halt();
+    // Also for someone who left between the last hill and the finale.
+    if (next === "play" && finaleAt < 0 && finaleDue()) finaleAt = time + 4;
     store.set({ phase: next, focus: null, ...(next !== "play" && { panel: null }) });
     setShadow(next === "play" ? 36 : 150);
   }
@@ -1010,22 +1040,43 @@ export async function createEngine({
   let slow = 0;
   let measured = 0;
   let spent = 0;
+  let before = 0;
+  let sharp = dpr;
+  let settled = false;
+  const sharpen = (value: number) => {
+    dpr = value;
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(width, height, false);
+  };
 
+  /** Gives up resolution, then shadows, before giving up smoothness. */
   function tune(dt: number) {
-    // Give up resolution, then shadows, before giving up smoothness.
+    if (settled) return;
     spent += dt;
     if (++measured < 50) return;
     const ms = (spent / measured) * 1000;
     measured = spent = 0;
+    if (before > 0 && ms > before * 0.93) {
+      // Fewer pixels bought nothing, so pixels were not the problem. A steady
+      // 30 is a phone saving power; anything slower can do without shadows.
+      sharpen(sharp);
+      if (ms > 36) sun.castShadow = false;
+      settled = true;
+      return;
+    }
+    before = 0;
     if (ms > 24) slow++;
     else slow = Math.max(0, slow - 1);
     if (slow < 2) return;
     slow = 0;
     if (dpr > 0.85) {
-      dpr = Math.max(0.8, dpr * 0.8);
-      renderer.setPixelRatio(dpr);
-      renderer.setSize(width, height, false);
-    } else if (sun.castShadow) sun.castShadow = false;
+      before = ms;
+      sharp = dpr;
+      sharpen(Math.max(0.8, dpr * 0.8));
+    } else {
+      sun.castShadow = false;
+      settled = true;
+    }
   }
 
   function update(dt: number) {
@@ -1052,13 +1103,12 @@ export async function createEngine({
       }
       if (finaleAt > 0 && time > finaleAt) {
         finaleAt = -1;
-        mark("finale:1");
         setPhase("cinema");
       }
-      tune(dt);
     } else {
       hero.update({ speed: 0, grounded: true, vy: 0, dt, time });
       if (phase === "cinema" && time - cinemaAt > (reducedMotion ? 3 : 11)) {
+        mark("finale:1");
         setPhase("play");
         panelSpot = { x: P.x, z: P.z, r: 5 };
         store.set({ panel: { kind: "finale" } });
@@ -1170,22 +1220,28 @@ export async function createEngine({
 
   let raf = 0;
   let last = 0;
-  let paused = false;
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
+    if (store.get().journal) {
+      // The notebook covers the city: draw nothing behind it.
+      if (last) audio.hush();
+      last = 0;
+      halt();
+      return;
+    }
+    const spentHere = last ? (now - last) / 1000 : 1 / 60;
     last = now;
-    if (paused) return;
-    update(dt);
+    if (phase === "play" && spentHere < 0.5) tune(spentHere);
+    if (store.get().lang !== posterLang) repaint();
+    update(Math.min(0.05, spentHere));
     renderer.render(scene, camera);
   };
   raf = requestAnimationFrame(frame);
 
   const hidden = () => {
-    paused = document.hidden;
     last = 0;
     audio.setAwake(!document.hidden);
-    input.x = input.y = input.stickX = input.stickY = 0;
+    halt();
   };
   document.addEventListener("visibilitychange", hidden);
 
@@ -1198,12 +1254,6 @@ export async function createEngine({
     },
     setPhase,
     travel,
-    /** Freezes the city behind a full-screen page. */
-    pause(value: boolean) {
-      paused = value;
-      last = 0;
-      input.x = input.y = input.stickX = input.stickY = 0;
-    },
     orbit(dx: number) {
       view.wantYaw = clamp(view.wantYaw - dx * 0.005, -1.05, 1.05);
     },
@@ -1218,10 +1268,16 @@ export async function createEngine({
     debug: { P, ball, spots, mark, view, renderer, stats: () => renderer.info.render, setNight: (v: number) => (night = v) },
     dispose() {
       cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", hidden);
       scene.traverse((o) => {
-        if (o instanceof Mesh) o.geometry.dispose();
+        if (!(o instanceof Mesh)) return;
+        o.geometry.dispose();
+        for (const m of [o.material].flat()) {
+          m.map?.dispose();
+          m.dispose();
+        }
       });
       renderer.dispose();
     },

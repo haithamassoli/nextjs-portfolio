@@ -54,7 +54,7 @@ export const HILLS: HillInfo[] = [
       en: "You climbed a whole year of GitHub activity.",
       ar: "صعدتَ سنة كاملة من نشاطي على GitHub.",
     },
-    color: "#c2603a",
+    color: "#b0522d",
     shops: [
       "pastehtml",
       "alharameen",
@@ -77,7 +77,7 @@ export const HILLS: HillInfo[] = [
       en: "Seven columns, seven jobs. You've read my whole career.",
       ar: "سبعة أعمدة لسبع وظائف. قرأتَ مسيرتي كلها.",
     },
-    color: "#b98a2f",
+    color: "#936718",
     shops: [
       "rooh-al-jouf",
       "discover-ajloun",
@@ -123,7 +123,7 @@ export const HILLS: HillInfo[] = [
       en: "The pitch is yours. I built Malabji to book ones like it.",
       ar: "الملعب لك. بنيتُ «ملعبجي» لحجز ملاعب مثله.",
     },
-    color: "#2f8f57",
+    color: "#28804d",
     shops: [
       "malabji",
       "khatwa",
@@ -146,7 +146,7 @@ export const HILLS: HillInfo[] = [
       en: "Quiet again. Naqi does this to video, on the phone.",
       ar: "عاد الهدوء. هذا ما يفعله «نقيّ» بالفيديو على الهاتف.",
     },
-    color: "#3f9a93",
+    color: "#2b7f77",
     shops: [
       "naqi",
       "sitr",
@@ -184,8 +184,6 @@ export const HILLS: HillInfo[] = [
     ],
   },
 ];
-
-export const HILL_IDS = HILLS.map((h) => h.id);
 
 export const hillById = Object.fromEntries(HILLS.map((h) => [h.id, h])) as Record<
   HillId,

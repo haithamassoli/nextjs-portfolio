@@ -96,6 +96,8 @@ export function createAudio() {
     setAwake(awake: boolean) {
       void (awake ? ctx.resume() : ctx.suspend());
     },
+    /** Stops the wind while the notebook is open; `ambience` brings it back. */
+    hush: () => wind.gain.setTargetAtTime(0, ctx.currentTime, 0.2),
     ambience(dt: number, night: number, height: number) {
       if (muted || ctx.state !== "running") return;
       wind.gain.setTargetAtTime(0.1 + height * 0.02, ctx.currentTime, 0.8);
@@ -118,7 +120,6 @@ export function createAudio() {
     },
     jump: () => hiss(now(), 0.16, "bandpass", 500, 1500, 0.9, 0.14, { attack: 0.05, wet: 0.05 }),
     land: (force: number) => tone(now(), 0.14, 120, 46, Math.min(0.5, 0.08 + force * 0.03), "sine", { wet: 0.05 }),
-    tick: () => fx.tick(now()),
     page: () => hiss(now(), 0.2, "highpass", 1800, 5200, 0.6, 0.12, { attack: 0.06, pan: 0.3, pan1: -0.3 }),
     /** A roller shutter going up, then the shop's lights catching. */
     shutter() {

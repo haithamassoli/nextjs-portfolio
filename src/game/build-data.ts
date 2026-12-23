@@ -48,12 +48,20 @@ function buildShops(): Shop[] {
   return shops.map((shop, i) => ({ ...shop, no: i + 1 }));
 }
 
+/** Two hills are finished by finding every job and every certificate. */
+function checkTargets() {
+  const found = { job: profile.experience.length, cert: profile.certifications.length };
+  for (const { id, kind, target } of HILLS)
+    if ((kind === "job" || kind === "cert") && found[kind] !== target)
+      throw new Error(`/game: ${id} asks for ${target}, the profile has ${found[kind]}`);
+}
+
 export async function buildGameData(): Promise<GameData> {
+  checkTargets();
   const stats = await getDevStats();
   return {
     name: profile.name,
     title: profile.title,
-    tagline: profile.tagline,
     location: profile.location,
     about: profile.about,
     email: profile.email,
@@ -62,7 +70,6 @@ export async function buildGameData(): Promise<GameData> {
       github: profile.links.github,
       linkedin: profile.links.linkedin,
       resume: profile.links.resume,
-      website: profile.links.website,
     },
     shops: buildShops(),
     jobs: profile.experience.map((job) => ({

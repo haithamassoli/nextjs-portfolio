@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import type { Locale } from "@/libs/i18n";
 import { hillById } from "./hills";
-import { STATUS, TEXT, fill, num } from "./text";
+import { STATUS, TEXT, fill, hoursIn, num } from "./text";
 import type { GameData, Panel, Progress, Shop } from "./types";
 
 type Props = {
@@ -96,7 +96,7 @@ export function StatsBody({ data, lang }: { data: GameData; lang: Locale }) {
             <dt dir={name === "Other" ? undefined : "ltr"}>{name === "Other" ? t.rest : name}</dt>
             <dd>
               <i style={{ width: `${Math.max(2, (hours / max) * 100)}%` }} />
-              <span>{fill(t.hoursIn, { n: num(lang, hours) })}</span>
+              <span>{hoursIn(lang, hours)}</span>
             </dd>
           </div>
         ))}
@@ -254,7 +254,7 @@ export function PanelCard({ data, lang, panel, progress, onClose }: Props) {
     body = <StatsBody data={data} lang={lang} />;
   } else {
     const left = data.shops.length - progress.counts.shop;
-    color = "#b98a2f";
+    color = "#936718";
     title = t.finaleTitle;
     body = (
       <>

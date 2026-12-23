@@ -28,9 +28,11 @@ export function loadProgress(): Progress {
   }
 }
 
+/** Adds to what is saved, so two open tabs don't undo each other. */
 export function saveProgress(progress: Progress) {
   try {
-    localStorage.setItem(SAVE, JSON.stringify(progress.seen));
+    const seen = new Set([...loadProgress().seen, ...progress.seen]);
+    localStorage.setItem(SAVE, JSON.stringify([...seen]));
   } catch {}
 }
 

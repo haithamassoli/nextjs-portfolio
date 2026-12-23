@@ -364,6 +364,12 @@ small {
   font-weight: 400;
   color: var(--soft);
 }
+/* The thumbs have the corners. */
+.sh-hud[data-touch] .sh-counts {
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+}
 .sh-keys {
   position: absolute;
   bottom: 84px;
@@ -942,9 +948,12 @@ kbd {
   .sh-sign h2 {
     font-size: 1.25rem;
   }
-  .sh-counts {
+  .sh-hud .sh-counts,
+  .sh-hud[data-touch] .sh-counts {
     top: var(--gap);
     bottom: auto;
+    inset-inline: var(--gap) auto;
+    margin: 0;
     height: 42px;
     align-items: center;
     padding-block: 0;
@@ -968,8 +977,8 @@ kbd {
     top: calc(var(--gap) + 172px);
   }
 }
-/* Seven hills side by side don't fit a phone held upright: list the stops. */
-@media (max-width: 760px) and (orientation: portrait) {
+/* Seven signs over seven hills need room. Phones get a list of stops. */
+@media (max-width: 760px), (max-height: 480px) {
   .sh-map {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1008,6 +1017,9 @@ kbd {
     max-height: calc(100dvh - 70px);
     width: min(21rem, 48vw);
     inset-inline: auto var(--gap);
+  }
+  .sh-map {
+    grid-template-columns: repeat(4, 1fr);
   }
   .sh-map-head p {
     display: none;

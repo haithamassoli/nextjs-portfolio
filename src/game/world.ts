@@ -65,7 +65,6 @@ export const hillPos = Object.fromEntries(
 export const BOUNDS = { x0: -138, x1: 138, z0: -83, z1: 89 };
 export const SPAWN = { x: 0, z: 9 };
 export const THEATRE = { x: 0, z: -19, r0: 5.6, r1: 15, tiers: 7, rise: 0.52 };
-export const STAIR_HALF = 2.4;
 
 type Profile = [lz: number, level: 0 | 1 | 2 | 3][];
 
