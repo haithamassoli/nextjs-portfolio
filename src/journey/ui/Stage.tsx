@@ -66,15 +66,21 @@ export default function Stage({ lang, other, places, labels: l, world }: Props) 
   const sound = useRef<Sound | null>(null);
   const time = useRef<HTMLTimeElement>(null);
   const sun = useRef<HTMLSpanElement>(null);
+  /** What covers the scene completely, if anything does. */
+  const under = useRef({ sheet: false, end: false });
   const [place, setPlace] = useState(0);
   const [on, setOn] = useState(false);
   const router = useRouter();
   const path = usePathname();
 
+  /** Rest the graphics chip while nobody can see what it draws. */
+  const rest = () => engine.current?.pause(under.current.sheet || under.current.end);
+
   /* ------------------------------------------------------- where we are */
   useEffect(() => {
     const root = document.documentElement;
     const sections = stops.map((s) => document.getElementById(s.id)!);
+    const end = document.getElementById("contact")!;
     const today = prayerTimes(new Date());
     let raf = 0;
     let was = -1;
@@ -95,6 +101,8 @@ export default function Stage({ lang, other, places, labels: l, world }: Props) 
       sun.current?.style.setProperty("--x", `${((i + p) / LEGS) * 100}%`);
       sun.current?.style.setProperty("--y", `${yOf(i + p)}px`);
       sun.current?.toggleAttribute("data-moon", i + p > 5.2);
+      under.current.end = end.getBoundingClientRect().top <= 0;
+      rest();
       if (i !== was) {
         was = i;
         root.dataset.place = stops[i].id;
@@ -248,8 +256,9 @@ export default function Stage({ lang, other, places, labels: l, world }: Props) 
   useEffect(() => {
     if (wasOpen.current && !open) sound.current?.play("close");
     wasOpen.current = open;
-    // On a small screen the sheet covers everything; rest the graphics chip.
-    engine.current?.pause(open && window.matchMedia("(max-width: 54rem)").matches);
+    // Only on a small screen does the sheet cover everything.
+    under.current.sheet = open && window.matchMedia("(max-width: 54rem)").matches;
+    rest();
   }, [open]);
 
   const toggle = () => {
@@ -278,7 +287,11 @@ export default function Stage({ lang, other, places, labels: l, world }: Props) 
           <ol>
             {places.map((p, i) => (
               <li key={p.id} style={{ "--x": `${(i / LEGS) * 100}%`, "--y": `${yOf(i)}px` } as React.CSSProperties}>
-                <a href={`#${p.id}`} aria-current={i === place ? "location" : undefined}>
+                <a
+                  href={`#${p.id}`}
+                  aria-label={`${p.name}${lang === "ar" ? "،" : ","} ${p.when}`}
+                  aria-current={i === place ? "location" : undefined}
+                >
                   <span>
                     {p.name}
                     <small> {p.when}</small>

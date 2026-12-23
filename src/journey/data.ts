@@ -1,5 +1,5 @@
 import { profile, projects, type Project } from "@/content";
-import { newProjects, newerLinks } from "@/content/new-projects";
+import { newProjects, newerLinks, newerText } from "@/content/new-projects";
 
 /* --------------------------------------------------------------------------
    Which project stands in which world. Texts stay in `content/`; this file
@@ -33,13 +33,13 @@ const rank = (p: Project) => (FIRST.indexOf(p.slug) + 1 || FIRST.length + 1) - 1
 export const work: Project[] = [...projects, ...newProjects]
   .filter((p) => !HIDDEN.has(p.slug))
   .map((p) => {
-    const links = { ...p.links, ...newerLinks[p.slug] };
+    const now = { ...p, ...newerText[p.slug], links: { ...p.links, ...newerLinks[p.slug] } };
     // Its Google Play page answers 404, so do not send anyone there.
     if (p.slug === "discover-ajloun") {
-      delete links.playGoogle;
-      return { ...p, links, status: "delisted" as const };
+      delete now.links.playGoogle;
+      now.status = "delisted";
     }
-    return { ...p, links };
+    return now;
   })
   .sort((a, b) => rank(a) - rank(b));
 

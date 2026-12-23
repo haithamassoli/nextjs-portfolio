@@ -40,8 +40,6 @@ const en = {
     "Scroll to fly over Jordan for one day, from Fajr to nightfall. My work is waiting at every stop.",
   "hero.work": "See every project",
   "hero.hire": "Start a project",
-  "hero.sound": "Turn the sound on",
-  "hero.soundNote": "Wind, water and footsteps. No music.",
 
   "name.title": "Haitham means a young eagle",
   "name.body":
@@ -54,7 +52,7 @@ const en = {
   "stairs.more": "More about this role",
 
   "pitch.title": "My starting eleven",
-  "pitch.lede": "I love football, so here are eleven mobile apps in a 4-3-3.",
+  "pitch.lede": "I love football, so here are eleven mobile apps in a 4\u2060-\u20603\u2060-\u20603.",
   "pitch.gk": "In goal",
   "pitch.df": "At the back",
   "pitch.mf": "In midfield",
@@ -167,8 +165,6 @@ const ar: Record<CopyKey, string> = {
     "مرّر لتحلّق فوق الأردن يومًا كاملًا، من الفجر حتى الليل. أعمالي تنتظرك في كل محطة.",
   "hero.work": "شاهد كل المشاريع",
   "hero.hire": "ابدأ مشروعًا",
-  "hero.sound": "شغّل الصوت",
-  "hero.soundNote": "ريح وماء وخطوات. بلا موسيقى.",
 
   "name.title": "هيثم: فرخ العُقاب",
   "name.body":
@@ -181,7 +177,7 @@ const ar: Record<CopyKey, string> = {
   "stairs.more": "المزيد عن هذا الدور",
 
   "pitch.title": "تشكيلتي الأساسية",
-  "pitch.lede": "أحب كرة القدم، فرتّبتُ أحد عشر تطبيق جوال بخطة 4-3-3.",
+  "pitch.lede": "أحب كرة القدم، فرتّبتُ أحد عشر تطبيق جوال بخطة \u20664\u2060-\u20603\u2060-\u20603\u2069.",
   "pitch.gk": "حراسة المرمى",
   "pitch.df": "الدفاع",
   "pitch.mf": "الوسط",
@@ -216,7 +212,7 @@ const ar: Record<CopyKey, string> = {
   "rum.study": "ماذا درست",
   "rum.courses": "دورات أتممتها",
   "rum.enjoy": "ما أستمتع به بعيدًا عن لوحة المفاتيح",
-  "sky.title": "الأدوات التي أستخدمها، مرسومةً كالأبراج",
+  "sky.title": "الأدوات التي أستخدمها، مرسومةً كمجموعات نجمية",
   "sky.lede": "اختر مجموعة لتجدها في السماء.",
   "sky.languages": "اللغات",
   "sky.frontend": "الويب",

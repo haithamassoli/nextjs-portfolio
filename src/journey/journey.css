@@ -15,8 +15,8 @@
 /* The sky behind the bar, and the ink that reads on it, for each place. The
    same colours stand in for the scenes when there is no WebGL. */
 [data-place="amman"]  { --veil: #22407c; --low: #f0a98d; --hud: #fff; }
-[data-place="stairs"] { --veil: #3d86c6; --low: #ffe3b0; --hud: #fff; }
-[data-place="pitch"]  { --veil: #2a80cc; --low: #dff1f7; --hud: #fff; }
+[data-place="stairs"] { --veil: #2f76b5; --low: #ffe3b0; --hud: #fff; }
+[data-place="pitch"]  { --veil: #2674b8; --low: #dff1f7; --hud: #fff; }
 [data-place="riwaq"]  { --veil: #3b2a26; --low: #e9b57c; --hud: #fff; }
 [data-place="siq"]    { --veil: #5b2c20; --low: #d08a5a; --hud: #fff; }
 [data-place="sea"]    { --veil: #8a5068; --low: #ff9c66; --hud: #fff; }
@@ -250,7 +250,6 @@ section:focus,
   line-height: 1.4;
   white-space: nowrap;
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
 }
 .day small {
@@ -260,7 +259,6 @@ section:focus,
 .day a:hover span,
 .day a:focus-visible span {
   opacity: 1;
-  visibility: visible;
 }
 .sun {
   width: 20px;
@@ -669,7 +667,8 @@ a:is(:hover, :focus-visible, [data-lit])[data-focus]:not(.btn) {
   margin: 0 -1.6rem 0.8rem;
   padding: 0.6rem 1.6rem 0.8rem;
   background: #0a1030;
-  box-shadow: 0 -76px 0 #0a1030;
+  /* Two, so the gap up to the top of the window has no slit in it. */
+  box-shadow: 0 -38px 0 #0a1030, 0 -76px 0 #0a1030;
 }
 .filter button {
   flex: none;
@@ -975,7 +974,7 @@ footer p {
     overflow-x: auto;
     scrollbar-width: none;
     inset-block-start: 112px;
-    box-shadow: 0 -112px 0 #0a1030;
+    box-shadow: 0 -56px 0 #0a1030, 0 -112px 0 #0a1030;
   }
   .tools button span {
     position: absolute;

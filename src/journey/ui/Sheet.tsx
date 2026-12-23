@@ -5,14 +5,17 @@ import { useEffect, useRef } from "react";
 
 /** A project over the scene. Its address is real, so Back closes it. */
 export default function Sheet({
+  title,
   close,
   children,
 }: {
+  title: string;
   close: string;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  const leaving = useRef(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -26,7 +29,21 @@ export default function Sheet({
     };
   }, []);
 
-  const shut = () => router.back();
+  // Next leaves the tab's title alone when only a slot of the page changes.
+  useEffect(() => {
+    const was = document.title;
+    document.title = title;
+    return () => {
+      document.title = was;
+    };
+  }, [title]);
+
+  // A double click must not go back twice and leave the journey.
+  const shut = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    router.back();
+  };
 
   return (
     <dialog

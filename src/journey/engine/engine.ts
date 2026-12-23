@@ -246,6 +246,14 @@ export function createEngine(o: EngineOptions) {
   let current = -1;
   let slow = 0;
   let fast = 0;
+  /** Seconds per frame, averaged over the last third of a second or so. */
+  let pace = 1 / 60;
+  /** How things were before the picture was made coarser. */
+  let sharp: { ratio: number; pace: number } | null = null;
+  /** A pace that fewer pixels cannot improve, or 0. */
+  let cap = 0;
+  /** The canvas must change size, which clears it: do that before drawing. */
+  let refit = false;
   let ready = false;
   let raf = 0;
   let paused = false;
@@ -313,6 +321,10 @@ export function createEngine(o: EngineOptions) {
 
   const render = (now: number) => {
     raf = requestAnimationFrame(render);
+    if (refit) {
+      refit = false;
+      resize();
+    }
     const raw = (now - last) / 1000;
     last = now;
     const dt = Math.min(raw, 0.05);
@@ -423,13 +435,27 @@ export function createEngine(o: EngineOptions) {
 
     // Trade resolution for smoothness, never the other way round mid-scroll.
     if (raw < 0.2) {
-      if (raw > 1 / 42) slow++;
+      pace += (raw - pace) * 0.05;
+      if (raw > Math.max(1 / 42, cap * 1.2)) slow++;
       else slow = Math.max(0, slow - 2);
       fast = raw < 1 / 55 ? fast + 1 : 0;
+      if (fast > 120) {
+        cap = 0;
+        sharp = null;
+      }
       if (slow > 45 && ratio > 0.8) {
+        sharp ??= { ratio, pace };
         ratio = Math.max(0.8, ratio * 0.82);
         slow = 0;
-        resize();
+        refit = true;
+      } else if (slow > 45 && sharp && pace > sharp.pace * 0.92) {
+        // Pixels were not the trouble: a phone that saves power draws 30 frames
+        // a second whatever the picture. Give the sharpness back.
+        ratio = sharp.ratio;
+        cap = pace;
+        sharp = null;
+        slow = 0;
+        refit = true;
       } else if (slow > 90 && rtA.samples) {
         // The last thing to give up is smooth edges.
         for (const t of [rtA, rtB]) {
@@ -440,7 +466,7 @@ export function createEngine(o: EngineOptions) {
       } else if (fast > 900 && ratio < maxRatio) {
         ratio = Math.min(maxRatio, ratio * 1.12);
         fast = 0;
-        resize();
+        refit = true;
       }
     }
   };
@@ -487,7 +513,7 @@ export function createEngine(o: EngineOptions) {
     o.onLost?.(false);
   };
 
-  const ro = new ResizeObserver(resize);
+  const ro = new ResizeObserver(() => (refit = true));
   ro.observe(o.canvas);
   const ro2 = new ResizeObserver(measure);
   o.sections.forEach((s) => ro2.observe(s));

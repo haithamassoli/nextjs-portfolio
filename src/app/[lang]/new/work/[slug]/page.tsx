@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { useCopy } from "@/journey/copy";
 import { findWork, work } from "@/journey/data";
+import { projectMeta } from "@/journey/meta";
 import ProjectDetail from "@/journey/ui/ProjectDetail";
 import { href, isLocale } from "@/libs/i18n";
 
@@ -17,20 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params;
-  const p = findWork(slug);
-  if (!isLocale(lang) || !p) return {};
-  return {
-    title: p.title[lang],
-    description: p.tagline[lang],
-    alternates: {
-      canonical: `/${lang}/new/work/${slug}`,
-      languages: {
-        en: `/en/new/work/${slug}`,
-        ar: `/ar/new/work/${slug}`,
-        "x-default": `/en/new/work/${slug}`,
-      },
-    },
-  };
+  return projectMeta(lang, slug);
 }
 
 /** The same project when its link is opened directly. */

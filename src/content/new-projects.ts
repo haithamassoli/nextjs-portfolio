@@ -1,4 +1,4 @@
-import type { Project, ProjectLinks } from './types';
+import type { I18n, I18nBlocks, Project, ProjectLinks } from './types';
 
 /**
  * Projects that are newer than the list in `projects.ts`, in English and Arabic.
@@ -1125,4 +1125,55 @@ export const newerLinks: Record<string, Partial<ProjectLinks>> = {
 	},
 	// tafrigh.ieasybooks.com redirects here.
 	tafrigh: { live: 'https://arabi.tools/transcribe' },
+};
+
+/** Texts in `projects.ts` that the stores have overtaken, keyed by slug. Merge over the project. */
+export const newerText: Record<
+	string,
+	{ summary?: I18n; overview?: I18nBlocks; outcomes?: I18nBlocks }
+> = {
+	// The Apple version is on the App Store since August 2026, for iPhone and iPad.
+	naqi: {
+		summary: {
+			en: 'Naqi filters video on your device. AI audio separation removes the music but keeps the dialogue, and a detector blurs faces or whole frames at the level you choose. It uses no cloud, account, or telemetry, and leaves the original file unchanged. It is on Google Play, and on the App Store as a separate Swift app for iPhone and iPad.',
+			ar: 'يُرشِّح «نقيّ» الفيديو على جهازك. تزيل تقنية فصل الأصوات الموسيقى وتُبقي الحوار، ويشوّش كاشف ذكي الوجوه أو المشاهد كاملة حسب المستوى الذي تختاره. لا يستخدم سحابة أو حسابًا أو تتبعًا، ويترك الملف الأصلي دون تعديل. متوفر على Google Play، وعلى App Store بتطبيق مستقل مكتوب بـ Swift لأجهزة iPhone وiPad.',
+		},
+		overview: {
+			en: [
+				'Many video filters require an upload. Naqi processes video on the device so other parties do not receive it. The app bundles its models; users can choose an optional model download.',
+				'Two operations run independently or together. Removing music runs htdemucs stem separation and keeps vocals, or vocals plus other, while drums and bass are never kept. Censoring blurs the faces of a chosen gender for their whole on-screen span, and censors the entire frame while an NSFW classifier gate is firing, with pre-roll so nothing slips through on the frame the detector fired.',
+				'The Android app came first and is the reference. The Apple version is a separate app in Swift, because the Android pipeline depends on MediaCodec, GLES, and ORT-Android.',
+			],
+			ar: [
+				'كثير من الأدوات تُرشِّح الفيديو نيابةً عنك إن رفعته إلى مكان ما. هذه المقايضة مرفوضة تمامًا لمن يريدون هذا أكثر من غيرهم، فجوهر الفكرة ألا يرى أحد آخر ما تشاهده. لذلك يُنفّذ «نقيّ» كل شيء على الجهاز: النماذج داخل التطبيق، والاتصال الشبكي الوحيد تنزيل اختياري للنماذج.',
+				'تعمل عمليتان مستقلتين أو معًا. إزالة الموسيقى تُشغّل فصل المسارات htdemucs وتُبقي الأصوات البشرية، أو الأصوات مع «أخرى»، ولا تُبقي الطبول والبيس أبدًا. أما الحجب فيُشوّش وجوه الجنس المختار طوال ظهورها على الشاشة، ويحجب الإطار بأكمله ما دامت بوابة مصنّف المحتوى الإباحي مفعّلة، مع تمهيد زمني حتى لا يفلت شيء في الإطار الذي عمل فيه الكاشف.',
+				'تطبيق أندرويد هو الأسبق وهو المرجع. أما نسخة Apple فتطبيق مستقل كُتب بـ Swift من البداية، لأن خط المعالجة في أندرويد مرتبط بـ MediaCodec وGLES وORT-Android.',
+			],
+		},
+		outcomes: {
+			en: [
+				'Shipped on Google Play and the App Store; the Swift version is checked against an Android parity suite.',
+				'Runs fully offline: models bundled, no accounts, no telemetry.',
+				'Resumable jobs survive app kills and reboots.',
+			],
+			ar: [
+				'صدر على Google Play وApp Store؛ وتُقاس نسخة Swift على مجموعة تكافؤ من نسخة أندرويد.',
+				'يعمل دون اتصال بالكامل: نماذج مضمّنة، بلا حسابات وبلا تتبّع.',
+				'مهام قابلة للاستئناف تنجو من إغلاق التطبيق وإعادة التشغيل.',
+			],
+		},
+	},
+	// Its Google Play page answers 404.
+	'discover-ajloun': {
+		outcomes: {
+			en: [
+				'Was published on Google Play for Ajloun Governorate; it is no longer listed.',
+				'Municipal complaints with tracked status, plus a heritage site guide.',
+			],
+			ar: [
+				'نُشر على Google Play لمحافظة عجلون، ولم يعد مدرجًا فيه.',
+				'شكاوى بلدية بحالة متتبَّعة، مع دليل للمواقع التراثية.',
+			],
+		},
+	},
 };

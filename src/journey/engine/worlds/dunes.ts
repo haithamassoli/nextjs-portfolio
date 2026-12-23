@@ -144,11 +144,13 @@ export async function dunes(data: SkyData): Promise<World> {
 
   /* The toolbox, drawn as constellations higher up. They are laid out on the
      picture the last camera takes, so every name lands clear of the words. */
-  const spos: number[] = [];
-  const scol: number[] = [];
-  const ssize: number[] = [];
-  const lines: number[] = [];
-  const labels: THREE.Sprite[] = [];
+  type Group = {
+    stars: ReturnType<typeof glowPoints>;
+    line: THREE.LineBasicMaterial;
+    names: THREE.SpriteMaterial[];
+    /** 1 while it is chosen, 0 while another one is, 0.5 at rest. */
+    lit: number;
+  };
   const HUES = ["#ffd9a0", "#9fd8ff", "#ffb09a", "#a9f0cf", "#d9b8ff", "#fff0b8", "#9fb8ff", "#ffc4d6"];
   const view = onSky(0, END_ALT, 1);
   const right = new THREE.Vector3(1, 0, 0);
@@ -161,7 +163,12 @@ export async function dunes(data: SkyData): Promise<World> {
   const cols = data.portrait ? 1 : 2;
   const rows = Math.ceil(data.groups.length / cols);
   const text = 18;
-  data.groups.forEach((group, k) => {
+  const groups = data.groups.map((group, k): Group => {
+    const spos: number[] = [];
+    const scol: number[] = [];
+    const ssize: number[] = [];
+    const lines: number[] = [];
+    const names: THREE.SpriteMaterial[] = [];
     const c = cols === 1 ? 0 : data.rtl ? 1 - (k % 2) : k % 2;
     const cx = cols === 1 ? 0 : data.rtl ? (c ? 0.18 : -0.44) : c ? 0.42 : -0.2;
     const cy = (data.portrait ? 1.25 : 0.86) - ((Math.floor(k / cols) + 0.5) / rows) * (data.portrait ? 2.1 : 1.76);
@@ -194,19 +201,18 @@ export async function dunes(data: SkyData): Promise<World> {
       s.position.copy(v).addScaledVector(upward, zig * 15);
       s.scale.set(text * 4, (text * 4 * 80) / 512, 1);
       s.renderOrder = 30;
-      s.userData.group = k;
-      labels.push(s);
+      names.push(s.material);
       sky.add(s);
     });
+    const stars = glowPoints(air, spos, scol, ssize, { twinkle: 0.18, max: 60 });
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute("position", new THREE.Float32BufferAttribute(lines, 3));
+    const line = new THREE.LineBasicMaterial({ color: "#b9c8ff", transparent: true, opacity: 0, depthWrite: false });
+    const web = new THREE.LineSegments(lg, line);
+    web.renderOrder = 25;
+    sky.add(stars.points, web);
+    return { stars, line, names, lit: 0.5 };
   });
-  const stars = glowPoints(air, spos, scol, ssize, { twinkle: 0.18, max: 60 });
-  sky.add(stars.points);
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute("position", new THREE.Float32BufferAttribute(lines, 3));
-  const lm = new THREE.LineBasicMaterial({ color: "#b9c8ff", transparent: true, opacity: 0, depthWrite: false });
-  const web = new THREE.LineSegments(lg, lm);
-  web.renderOrder = 25;
-  sky.add(web);
   scene.add(sky);
 
   const eye = dune(0, 70) + 16;
@@ -237,14 +243,18 @@ export async function dunes(data: SkyData): Promise<World> {
       sky.position.copy(rail.camera.position);
       const a = smooth(1.1, 1.8, f.s);
       year.uniforms.uOn.value = 0.12 + smooth(1, 2, f.s) * 0.88;
-      stars.uniforms.uOn.value = a;
-      lm.opacity = a * 0.3;
       const hot = f.focus?.startsWith("group:") ? Number(f.focus.slice(6)) : -1;
-      for (const s of labels) {
-        const on = hot < 0 ? 0.82 : s.userData.group === hot ? 1 : 0.22;
-        const m = s.material;
-        m.opacity = lerp(m.opacity, a * on * (1 - smooth(2.4, 2.9, f.s) * 0.7), 1 - Math.exp(-(f.dt || 0.05) * 7));
-      }
+      const ease = 1 - Math.exp(-(f.dt || 0.05) * 7);
+      const words = a * (1 - smooth(2.4, 2.9, f.s) * 0.7);
+      groups.forEach((g, k) => {
+        g.lit = lerp(g.lit, hot < 0 ? 0.5 : k === hot ? 1 : 0, ease);
+        // From the quietest, through the resting state, to the chosen one.
+        const mix = (low: number, rest: number, high: number) =>
+          g.lit < 0.5 ? lerp(low, rest, g.lit * 2) : lerp(rest, high, g.lit * 2 - 1);
+        g.stars.uniforms.uOn.value = a * mix(0.3, 1, 1.9);
+        g.line.opacity = a * mix(0.08, 0.3, 0.95);
+        for (const m of g.names) m.opacity = words * mix(0.22, 0.82, 1);
+      });
     },
   };
 }
