@@ -23,6 +23,18 @@ Open [http://localhost:3000/en](http://localhost:3000/en). For a production buil
 - Edit project case studies in [`src/content/projects.ts`](src/content/projects.ts).
 - Edit interface translations in [`src/libs/ui.ts`](src/libs/ui.ts).
 
+## The journey at `/new`
+
+`/en/new` and `/ar/new` hold a second design of the same portfolio: one day over Jordan, from Fajr to nightfall, in eight three.js scenes you fly between by scrolling. It has its own root layout and stylesheet, so it shares only content with the classic site.
+
+- [`src/app/[lang]/new`](src/app/[lang]/new) has the routes. A project opens as a sheet over the scene, or as a page when its link is opened directly.
+- [`src/journey/data.ts`](src/journey/data.ts) decides which project stands in which scene.
+- [`src/journey/copy.ts`](src/journey/copy.ts) has the words the journey adds, in both languages.
+- [`src/content/new-projects.ts`](src/content/new-projects.ts) has the projects that only the journey shows so far.
+- [`src/journey/engine`](src/journey/engine) runs the scenes. In development, `__j.pin(world, stop)` in the console holds one still.
+
+The pages are `noindex` while the classic site is the main one.
+
 ## Contact
 
 [Website](https://assoli.site) · [GitHub](https://github.com/haithamassoli) · [LinkedIn](https://www.linkedin.com/in/haithamassoli/) · [Email](mailto:haitham.b.assoli@gmail.com)
