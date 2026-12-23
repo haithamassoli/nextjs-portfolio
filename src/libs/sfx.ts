@@ -117,6 +117,9 @@ export function createSfx(ctx: AudioContext) {
 
   return {
     bus,
+    // The two raw voices, for sounds that only one page needs.
+    tone,
+    hiss,
     /** Lips: a pop that falls in pitch. */
     pop: (t: number, v = 0.5) => {
       tone(t, 0.09, 1000, 180, v);
