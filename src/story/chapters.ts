@@ -49,7 +49,7 @@ export const chapters: Record<ChapterId, Source> = {
         "Out of that came an app that keeps everything an engineering student needs in one place. I still maintain it.",
       ],
       ar: [
-        "دخلت الجامعة لأدرس الهندسة الكهربائية، وتطوّعت مع لجنة القسم لأساعد زملائي.",
+        "دخلت الجامعة لأدرس الهندسة الكهربائية، وتطوّعت مع اللجنة الطلابية في القسم.",
         "ومن هناك خرج تطبيق يجمع لطالب الهندسة كل ما يحتاجه في مكان واحد. وما زلت أصونه حتى اليوم.",
       ],
     },

@@ -7,6 +7,7 @@ import type { StoryData } from "../types";
 import { DRAWINGS, svgPath } from "./drawings";
 import type { WireEngine } from "./engine";
 import { STOPS, words, type Stop } from "./stops";
+import { useContextLife } from "../useScene";
 import "./wire.css";
 
 export default function Wire({ data, fonts }: { data: StoryData; fonts: string }) {
@@ -21,7 +22,9 @@ function Scene() {
   const { data, rtl, play } = useStory();
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<WireEngine>(null);
-  const [live, setLive] = useState(false);
+  const [ready, setReady] = useState(false);
+  const { life, lost } = useContextLife(canvas);
+  const live = ready && !lost;
   const [lamp, setLamp] = useState(true);
   const w = words[data.lang];
 
@@ -51,14 +54,17 @@ function Scene() {
         engine.current = e;
         const sections = [...document.querySelectorAll<HTMLElement>(".wire-stop")];
         let bent = 0;
+        // On a phone the words start under the wire, however long they are.
+        const middle = (s: HTMLElement) =>
+          s.offsetTop + (narrow.matches ? innerHeight : s.offsetHeight) / 2;
         const onScroll = () => {
           const y = scrollY + innerHeight / 2;
           let at = 0;
           for (let i = 0; i < sections.length; i++) {
-            const mid = sections[i].offsetTop + sections[i].offsetHeight / 2;
+            const mid = middle(sections[i]);
             const next = sections[i + 1];
             if (y < mid) break;
-            at = !next ? i : i + Math.min(1, (y - mid) / (next.offsetTop + next.offsetHeight / 2 - mid));
+            at = !next ? i : i + Math.min(1, (y - mid) / (middle(next) - mid));
           }
           e.target = Math.min(at, sections.length - 1);
           e.invalidate();
@@ -70,7 +76,7 @@ function Scene() {
         addEventListener("scroll", onScroll, { passive: true });
         addEventListener("resize", onScroll);
         onScroll();
-        setLive(true);
+        setReady(true);
         if (process.env.NODE_ENV !== "production") Object.assign(window, { __wire: e });
         stop = () => {
           removeEventListener("scroll", onScroll);
@@ -85,12 +91,13 @@ function Scene() {
       stop();
       engine.current = null;
     };
-  }, [rtl, play]);
+  }, [rtl, play, life]);
 
   // Drag sideways to look around; up and down still scrolls.
   const held = useRef<{ x: number; y: number } | null>(null);
   const grab = {
     onPointerDown: (e: React.PointerEvent) => {
+      if (e.button) return;
       if ((e.target as HTMLElement).closest("a, button, h1, h2, p, dialog")) return;
       held.current = { x: e.clientX, y: e.clientY };
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -120,7 +127,7 @@ function Scene() {
           <Words stop={stop} first={i === 0}>
             {i === 0 && (
               <p className="wire-hint">
-                {w.scroll}
+                {live && w.scroll}
                 <br />
                 {live && w.hint}
               </p>
@@ -129,7 +136,6 @@ function Scene() {
               <button
                 type="button"
                 className="wire-switch"
-                aria-pressed={lamp}
                 onClick={() => {
                   setLamp(!lamp);
                   play("switch");
@@ -157,9 +163,9 @@ function Words({ stop, first, children }: { stop: Stop; first: boolean; children
     const p = work(stop.work);
     return (
       <div className="wire-words">
-        <p className="wire-when">{stop.work === "quran" ? w.self : p.role}</p>
+        <p className="wire-when">{stop.before ? w[stop.before] : p.role}</p>
         <h2>{p.title}</h2>
-        <p>{p.tagline}</p>
+        <p>{stop.body?.[lang] ?? p.tagline}</p>
         <p className="works">
           <button type="button" onClick={() => open(p.slug)} aria-label={`${w.more}: ${p.title}`}>
             {w.more}

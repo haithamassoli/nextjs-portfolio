@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   AgXToneMapping,
   BufferAttribute,
   BufferGeometry,
@@ -8,6 +9,7 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PCFShadowMap,
@@ -23,6 +25,7 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
+import { pacer } from "../pace";
 import { DRAWINGS, type Drawing, type DrawingId, type Point } from "./drawings";
 
 /* --------------------------------------------------------------------------
@@ -106,7 +109,7 @@ export class WireEngine {
   private readonly camera = new PerspectiveCamera(FOV, 1, 100, 9000);
   private readonly key: SpotLight;
   private readonly glow = new PointLight("#ffb347", 0, 1600, 1.6);
-  private readonly bulb: Mesh<SphereGeometry, MeshStandardMaterial>;
+  private readonly bulb: Mesh<SphereGeometry, MeshBasicMaterial>;
   private readonly beads: InstancedMesh;
   private readonly tube: Mesh<BufferGeometry, MeshPhysicalMaterial>;
   private readonly count: number;
@@ -119,7 +122,7 @@ export class WireEngine {
   private last = 0;
   private settled = -1;
   private dirty = true;
-  private slow = 0;
+  private readonly pace: (ms: number) => void;
   private disposed = false;
 
   constructor(private readonly o: WireOptions) {
@@ -130,6 +133,7 @@ export class WireEngine {
     const r = new WebGLRenderer({ canvas: o.canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer = r;
     r.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.75 : 2));
+    this.pace = pacer(r);
     r.toneMapping = AgXToneMapping;
     r.toneMappingExposure = 1.22;
     r.shadowMap.enabled = true;
@@ -217,7 +221,7 @@ export class WireEngine {
     this.beads.frustumCulled = false;
     this.bulb = new Mesh(
       new SphereGeometry(26, 24, 16),
-      new MeshStandardMaterial({ color: "#000", emissive: "#ffc163", emissiveIntensity: 0, transparent: true, opacity: 0 }),
+      new MeshBasicMaterial({ color: "#ffa62e", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }),
     );
     this.scene.add(this.tube, this.beads, this.bulb);
 
@@ -343,10 +347,12 @@ export class WireEngine {
 
     const { hover, drag, o } = this;
     const before = this.at;
-    const gap = this.target - this.at;
+    // Less motion: no bending, only one picture and then the next.
+    const goal = o.reduced ? Math.round(this.target) : this.target;
+    const gap = goal - this.at;
     // Follow the scroll closely, but never faster than the eye can.
-    this.at = o.reduced ? Math.round(this.target) : this.at + gap * (1 - Math.exp(-dt * 6));
-    if (Math.abs(gap) < 0.0004) this.at = o.reduced ? Math.round(this.target) : this.target;
+    this.at = o.reduced ? goal : this.at + gap * (1 - Math.exp(-dt * 6));
+    if (Math.abs(gap) < 0.0004) this.at = goal;
     hover.x += (hover.tx - hover.x) * (1 - Math.exp(-dt * 4));
     hover.y += (hover.ty - hover.y) * (1 - Math.exp(-dt * 4));
     if (!drag.held) {
@@ -360,20 +366,11 @@ export class WireEngine {
     this.dirty = false;
 
     const moving =
-      Math.abs(this.target - this.at) > 0.0004 ||
+      Math.abs(goal - this.at) > 0.0004 ||
       Math.abs(hover.tx - hover.x) + Math.abs(hover.ty - hover.y) > 0.001 ||
       Math.abs(drag.x) + Math.abs(drag.y) + Math.abs(drag.vx) > 0.0008;
     if (moving && !document.hidden && !this.disposed) this.raf = requestAnimationFrame(this.frame);
   };
-
-  /** Give up pixels, never frames. */
-  private pace(ms: number) {
-    this.slow = ms > 24 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
-    if (this.slow > 24 && this.renderer.getPixelRatio() > 1) {
-      this.renderer.setPixelRatio(Math.max(1, this.renderer.getPixelRatio() - 0.5));
-      this.slow = 0;
-    }
-  }
 
   private render(reshape: boolean) {
     const { built, camera } = this;
@@ -413,8 +410,7 @@ export class WireEngine {
     this.glow.position.copy(spot);
     this.glow.intensity = lit * 260000;
     this.bulb.position.copy(spot);
-    this.bulb.material.emissiveIntensity = lit * 6;
-    this.bulb.material.opacity = lit;
+    this.bulb.material.opacity = lit * 0.4;
     this.bulb.visible = lit > 0.01;
 
     this.renderer.render(this.scene, camera);

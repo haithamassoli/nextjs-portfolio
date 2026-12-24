@@ -80,6 +80,9 @@ body:has(.s-wire) {
   font-weight: 500;
   line-height: 1.16;
 }
+[data-lang="en"] .wire-words :is(h1, h2) {
+  word-spacing: 0.1em;
+}
 [data-lang="ar"] .wire-words :is(h1, h2) {
   line-height: 1.3;
 }
@@ -130,9 +133,15 @@ body:has(.s-wire) {
 }
 @media (max-width: 860px) {
   .wire-stop {
-    align-items: end;
-    padding-block-end: 8vh;
-    min-height: 112lvh;
+    align-items: start;
+    /* Just under the ground line, wherever this window's shape puts it. */
+    padding-block: calc(33lvh + 17vw + 26px) 14vh;
+    min-height: 118lvh;
+  }
+  .s-wire .dock {
+    inset: 0 0 auto;
+    padding: 6px 8px 14px;
+    background: linear-gradient(#d9dbd6 72%, #d9dbd600);
   }
   .wire-stop:first-of-type,
   .wire-stop:last-child {

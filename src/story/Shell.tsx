@@ -119,7 +119,6 @@ export function StoryShell({
   return (
     <StoryContext value={ctx}>
       <div className={`story s-${id} ${className}`} data-lang={lang}>
-        {children}
         <nav className="dock" aria-label={t("dock.label")}>
           <a className="dock-home" href={href(lang, "story")} aria-label={t("hub.back")} title={t("hub.back")}>
             <svg viewBox="0 0 24 24" aria-hidden>
@@ -149,6 +148,7 @@ export function StoryShell({
             {t("dock.lang")}
           </a>
         </nav>
+        {children}
 
         <Sheet ref={index} label={t("index.title")} className="sheet-index">
           <Index />

@@ -158,6 +158,9 @@ const pause = draw(
   { sleeve: "all", depth: 0.7, light: 0.84 },
 );
 
+/** "I wrote a line": the knot pulled straight, bare from end to end. */
+const line = draw((s) => s.l(480, 0), { sleeve: "none", depth: 0.12, light: 1.16 });
+
 /** One of his first exercises was a clock. */
 const clock = draw((s) => {
   s.h(-250).c(-262, 0, -262, 22, -246, 26).l(-196, 34).v(330).c(-196, 346, -190, 350, -176, 350);
@@ -379,6 +382,7 @@ export const DRAWINGS = {
   lamp,
   knot,
   pause,
+  line,
   clock,
   dashboard,
   cap,
