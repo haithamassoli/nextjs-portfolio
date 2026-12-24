@@ -568,6 +568,7 @@ export class BookEngine {
     const m = new Matrix4();
     const x = new Vector3();
     const y = new Vector3();
+    const up3 = new Vector3();
     const z = new Vector3(0, 0, 1);
     this.leaves.forEach((g, j) => {
       const f = at - j;
@@ -616,7 +617,10 @@ export class BookEngine {
           x.set(Math.cos(angle) * sn, Math.sin(angle) * sn, cs);
           if (side) x.negate();
           z.crossVectors(x, y).normalize();
-          m.makeBasis(x, y, z).setPosition(0, 0.03, f.z);
+          // Folded, a card may not reach past the back of its page: a tall one is pleated.
+          const pleat = Math.min(1, (f.z + D / 2 + 0.25) / (Math.abs(y.z) * 6.5 + 1e-6));
+          up3.copy(y).multiplyScalar(Math.max(0.05, pleat));
+          m.makeBasis(x, up3, z).setPosition(0, 0.03, f.z);
           f.halves[side].matrix.copy(m);
         });
       }

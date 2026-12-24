@@ -29,15 +29,15 @@ precision highp float;
 in vec2 uv;
 uniform sampler2D map;
 uniform vec2 soft; // blur radius in uv
-uniform float lod, dye;
+uniform float lod, dye, rep, over;
 out vec4 o;
 vec4 at(vec2 p) {
   vec2 in2 = step(vec2(0), p) * step(p, vec2(1));
-  return textureLod(map, p, lod) * in2.x * in2.y;
+  return textureLod(map, vec2(p.x * rep, p.y), lod) * in2.x * in2.y;
 }
 void main() {
   vec4 c = vec4(0);
-  if (lod < .3) c = texture(map, uv);
+  if (lod < .3) c = texture(map, vec2(uv.x * rep, uv.y));
   else {
     for (int i = 0; i < 20; i++) {
       float r = sqrt((float(i) + .5) / 20.), k = float(i) * 2.39996;
@@ -45,7 +45,16 @@ void main() {
     }
     c /= 20.;
   }
-  o = vec4(mix(vec3(1), 1. - c.a + c.rgb, dye), 1);
+  o = over > .5 ? c * dye : vec4(mix(vec3(1), 1. - c.a + c.rgb, dye), 1);
+}`;
+/** The whole man, put on the cloth as one hide. */
+const LAY = `#version 300 es
+precision highp float;
+uniform sampler2D map;
+out vec4 o;
+void main() {
+  vec4 c = texelFetch(map, ivec2(gl_FragCoord.xy), 0);
+  o = vec4(1. - c.a + c.rgb, 1);
 }`;
 const FULL = `#version 300 es
 in vec2 a;
@@ -55,7 +64,8 @@ precision highp float;
 uniform vec2 size;
 uniform vec4 view;
 uniform vec2 lamp;
-uniform float z, flame, dpr;
+uniform float z, flame, dpr, dim;
+uniform vec3 spark; // where to bring the lamp, and how much it glimmers
 out vec4 o;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float n(vec2 p) {
@@ -76,11 +86,17 @@ void main() {
   vec3 c = mix(far, mid, smoothstep(.08, .62, light));
   c = mix(c, near, smoothstep(.5, 1.1, light));
   c += vec3(1., .8, .45) * exp(-r * r * 60.) * .3;
+  c *= dim;
+  // A glimmer on the cloth: eight short rays, like a hole in the hide.
+  vec2 q = p - spark.xy;
+  float s = length(q), rays = .6 + .4 * cos(atan(q.y, q.x) * 8.);
+  c += vec3(1., .86, .55) * spark.z * (exp(-s * s * .5) + .55 * rays * exp(-s * .42));
   o = vec4(c + (h(px) - .5) / 128., 1);
 }`;
 
-type Skin = { tex: WebGLTexture; w: number; ready: boolean };
-type Shown = { act: Act; since: number; here: number; leaving: boolean };
+type Skin = { tex: WebGLTexture; w: number; px: number; ready: boolean };
+/** `from` is when it was hung, `since` when the lamp found it and it began to move. */
+type Shown = { act: Act; from: number; since: number; here: number; leaving: boolean };
 
 export type StageOptions = {
   canvas: HTMLCanvasElement;
@@ -89,13 +105,16 @@ export type StageOptions = {
   font: string;
   /** The part of the window the figures may use, in CSS pixels. */
   room: () => { x: number; y: number; w: number; h: number };
-  play: (name: "wood" | "cloth" | "tap") => void;
+  play: (name: "wood" | "cloth" | "tap" | "switch") => void;
 };
 
 export class Stage {
   private readonly gl: WebGL2RenderingContext;
   private readonly hide: WebGLProgram;
   private readonly cloth: WebGLProgram;
+  private readonly lay: WebGLProgram;
+  /** Where the man is put together before he meets the cloth. */
+  private readonly table: { tex: WebGLTexture; fbo: WebGLFramebuffer; w: number; h: number };
   private readonly at = new Map<string, WebGLUniformLocation | null>();
   private readonly skins = new Map<Art | "name", Skin>();
   private readonly ro: ResizeObserver;
@@ -117,6 +136,8 @@ export class Stage {
     this.gl = gl;
     this.hide = this.program(QUAD, HIDE);
     this.cloth = this.program(FULL, CLOTH);
+    this.lay = this.program(FULL, LAY);
+    this.table = { tex: gl.createTexture()!, fbo: gl.createFramebuffer()!, w: 0, h: 0 };
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -131,9 +152,6 @@ export class Stage {
   async show(i: number) {
     const act = ACTS[i];
     if (this.shown.some((s) => s.act === act && !s.leaving)) return;
-    // Hides for this act and the next one; the rest are put away.
-    const keep = new Set<Art | "name">();
-    for (const a of [act, ACTS[i + 1], ACTS[i - 1]]) a?.pieces.forEach((p) => keep.add(p.art ?? "name"));
     const wait = act.pieces.map((p) => this.skin(p.art ?? "name"));
     this.shown.forEach((s) => (s.leaving = true));
     this.o.play("cloth");
@@ -143,10 +161,17 @@ export class Stage {
     if (this.wanted !== i) return;
     const back = this.shown.find((s) => s.act === act);
     if (back) back.leaving = false;
-    else this.shown.push({ act, since: this.now + 0.25, here: this.o.reduced ? 1 : 0, leaving: false });
+    else this.shown.push({ act, from: this.now + 0.25, since: act.find && !this.o.reduced ? Infinity : this.now + 0.25, here: this.o.reduced ? 1 : 0, leaving: false });
     if (this.o.reduced) this.shown = this.shown.filter((s) => !s.leaving);
     this.wake();
     for (const a of [ACTS[i + 1], ACTS[i - 1]]) for (const p of a?.pieces ?? []) void this.skin(p.art ?? "name");
+    this.tidy();
+  }
+  /** Keep the hides of this act, its neighbours and whatever is still on the cloth. */
+  private tidy() {
+    const i = this.wanted;
+    const keep = new Set<Art | "name">();
+    for (const a of [ACTS[i], ACTS[i + 1], ACTS[i - 1], ...this.shown.map((s) => s.act)]) a?.pieces.forEach((p) => keep.add(p.art ?? "name"));
     for (const [art, skin] of this.skins) {
       if (keep.has(art) || !skin.ready) continue;
       this.gl.deleteTexture(skin.tex);
@@ -169,13 +194,18 @@ export class Stage {
   carry(x: number, y: number) {
     this.lamp.tx = (x - this.view.x) / this.view.s;
     this.lamp.ty = (y - this.view.y) / this.view.s;
-    this.touched = this.now;
+    this.touched = Infinity;
     this.wake();
+  }
+  /** The hand is gone: in a while the lamp swings on its own again. */
+  release() {
+    this.touched = this.now;
   }
   nudge(dx: number, dy: number) {
     this.lamp.tx = Math.min(80, Math.max(-80, this.lamp.tx + dx));
     this.lamp.ty = Math.min(44, Math.max(-48, this.lamp.ty + dy));
-    this.touched = this.now + 6;
+    // Placed with the keyboard, it stays until a hand takes it again.
+    this.touched = Infinity;
     this.wake();
   }
   set distance(z: number) {
@@ -186,6 +216,7 @@ export class Stage {
     return this.lamp.tz;
   }
   shake() {
+    if (this.o.reduced) return;
     this.shaken = this.now;
     this.o.play("wood");
     this.wake();
@@ -212,15 +243,18 @@ export class Stage {
   }
 
   private async skin(art: Art | "name") {
-    if (this.skins.has(art)) return this.making.get(art);
     const { gl } = this;
     const [, , w, h] = art === "name" ? NAME_BOX : art.box;
     const px = Math.min(this.aim.s * this.dpr * 1.08, 15, 2048 / w);
-    const skin: Skin = { tex: gl.createTexture()!, w: Math.ceil(w * px), ready: false };
+    const old = this.skins.get(art);
+    // A larger window needs a finer cut of the same hide.
+    if (old && (!old.ready || old.px * 1.3 > px)) return this.making.get(art);
+    const skin: Skin = old ?? { tex: gl.createTexture()!, w: 1, px, ready: false };
+    skin.px = px;
     this.skins.set(art, skin);
     const job = (async () => {
       const c = document.createElement("canvas");
-      c.width = skin.w;
+      c.width = Math.ceil(w * px);
       c.height = Math.ceil(h * px);
       const x = c.getContext("2d")!;
       if (art === "name") await this.letters(x, c.width, c.height);
@@ -233,7 +267,8 @@ export class Stage {
         await img.decode().finally(() => URL.revokeObjectURL(url));
         x.drawImage(img, 0, 0);
       }
-      if (this.disposed) return;
+      if (this.disposed || this.skins.get(art) !== skin) return;
+      skin.w = c.width;
       gl.bindTexture(gl.TEXTURE_2D, skin.tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -289,6 +324,7 @@ export class Stage {
     const first = !this.aim.s || this.o.reduced;
     this.aim = { x: r.x + r.w / 2, y: r.y + r.h / 2 + 5 * s, s };
     if (first) this.view = { ...this.aim };
+    for (const art of this.skins.keys()) void this.skin(art);
     this.wake();
   }
 
@@ -300,6 +336,7 @@ export class Stage {
   };
 
   private slow = 0;
+  private dim = 1;
   private frame = (ms: number) => {
     this.raf = 0;
     const gap = this.last ? ms - this.last : 16;
@@ -319,13 +356,29 @@ export class Stage {
       lamp.tx = Math.sin(now * 0.33) * 26;
       lamp.ty = -14 + Math.sin(now * 0.47) * 9;
     }
+    const act = this.shown.find((s) => !s.leaving);
+    const find = act?.act.find;
+    let dark = false;
+    if (act && find && act.since === Infinity) {
+      const wait = now - act.from;
+      const held = now - this.touched <= 5;
+      // Nobody holds the lamp, or nobody looks for the light: it finds its own way.
+      if (!held && wait > 1.2) [lamp.tx, lamp.ty] = [find.x, find.y];
+      if (wait > 0.9 && (Math.hypot(lamp.x - find.x, lamp.y - find.y) < 11 || wait > 6)) {
+        act.since = now;
+        o.play("switch");
+      } else dark = wait > 0;
+    }
+    this.dim += ((dark ? 0.5 : 1) - this.dim) * (1 - Math.exp(-dt * (dark ? 3 : 5)));
     const k = o.reduced ? 1 : 1 - Math.exp(-dt * 7);
     lamp.x += (lamp.tx - lamp.x) * k;
     lamp.y += (lamp.ty - lamp.y) * k;
     lamp.z += (lamp.tz - lamp.z) * k;
     for (const a of ["x", "y", "s"] as const) this.view[a] += (this.aim[a] - this.view[a]) * (o.reduced ? 1 : 1 - Math.exp(-dt * 5));
-    for (const s of this.shown) s.here = Math.min(1, Math.max(0, s.here + (s.leaving ? -dt / 0.7 : now > s.since ? dt / 1.1 : 0)));
+    for (const s of this.shown) s.here = Math.min(1, Math.max(0, s.here + (s.leaving ? -dt / 0.7 : now > s.from ? dt / 1.1 : 0)));
+    const before = this.shown.length;
     this.shown = this.shown.filter((s) => !s.leaving || s.here > 0);
+    if (this.shown.length < before) this.tidy();
     this.draw();
     if (!o.reduced && !document.hidden && !this.disposed) this.raf = requestAnimationFrame(this.frame);
   };
@@ -345,6 +398,9 @@ export class Stage {
     gl.uniform1f(c("z"), lamp.z);
     gl.uniform1f(c("flame"), flame);
     gl.uniform1f(c("dpr"), dpr);
+    gl.uniform1f(c("dim"), this.dim);
+    const sought = this.shown.find((s) => !s.leaving && s.since === Infinity)?.act.find;
+    gl.uniform3f(c("spark"), sought?.x ?? 0, sought?.y ?? 0, sought ? (1 - this.dim) * (1.5 + 0.5 * Math.sin(now * 4)) : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.enable(gl.BLEND);
@@ -358,8 +414,41 @@ export class Stage {
     const j = age < 4 && !o.reduced ? Math.sin(age * 11) * Math.exp(-age * 2.4) : 0;
     for (const s of this.shown) {
       const t = o.reduced ? 5 : Math.max(0, now - s.since);
-      s.act.pieces.forEach((p, i) => this.piece(p, t, j, Math.min(1, Math.max(0, s.here * 1.5 - (i / s.act.pieces.length) * 0.5))));
+      let whole = false;
+      s.act.pieces.forEach((p, i) => {
+        if (!!p.body !== whole) this.together((whole = !whole));
+        this.piece(p, t, j, Math.min(1, Math.max(0, s.here * 1.5 - (i / s.act.pieces.length) * 0.5)));
+      });
+      if (whole) this.together(false);
     }
+  }
+
+  /** His limbs cover each other instead of adding up: a thigh over a coat would be black. */
+  private together(on: boolean) {
+    const { gl, table } = this;
+    const { width: w, height: h } = this.o.canvas;
+    if (on) {
+      if (table.w !== w || table.h !== h) {
+        gl.bindTexture(gl.TEXTURE_2D, table.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, table.fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, table.tex, 0);
+        Object.assign(table, { w, h });
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, table.fbo);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+      gl.useProgram(this.lay);
+      gl.bindTexture(gl.TEXTURE_2D, table.tex);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.useProgram(this.hide);
+    }
+    gl.uniform1f(this.u(this.hide, "over"), on ? 1 : 0);
   }
 
   private piece(p: Piece, t: number, j: number, here: number) {
@@ -368,7 +457,9 @@ export class Stage {
     const e = here * here * (3 - 2 * here);
     const dye = (p.o?.(t) ?? 1) * Math.min(1, e * 1.4);
     if (!skin?.ready || dye <= 0.004) return;
-    const [bx, by, bw, bh] = p.art?.box ?? NAME_BOX;
+    const rep = p.repeat ?? 1;
+    const [x0, by, w0, bh] = p.art?.box ?? NAME_BOX;
+    const [bx, bw] = [x0 * rep, w0 * rep];
     const base = typeof p.d === "number" ? p.d : p.d(t);
     // Figures come from near the lamp: huge and soft first, then sharp on the cloth.
     const d = Math.min(base + (1 - e) * 0.5, lamp.z - 0.12);
@@ -377,7 +468,7 @@ export class Stage {
     const size = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
     const blur = (2.7 * d) / lamp.z / size; // in the hide's own units
     const q = (n: string) => this.u(this.hide, n);
-    const texel = skin.w / bw;
+    const texel = skin.w / w0;
     const pixels = (view.s * this.dpr * grow * size) / texel; // screen pixels per texel
     const wide = blur * texel;
     gl.uniform4f(q("box"), bx, by, bw, bh);
@@ -388,7 +479,9 @@ export class Stage {
     gl.uniform2f(q("pad"), blur / bw, blur / bh);
     gl.uniform1f(q("lod"), wide * pixels < 1.2 ? 0 : Math.max(0.31, Math.log2(wide * 0.55)));
     gl.uniform1f(q("dye"), dye);
+    gl.uniform1f(q("rep"), rep);
     gl.bindTexture(gl.TEXTURE_2D, skin.tex);
+    if (rep > 1) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -398,6 +491,9 @@ export class Stage {
     this.ro.disconnect();
     document.removeEventListener("visibilitychange", this.wake);
     for (const s of this.skins.values()) this.gl.deleteTexture(s.tex);
+    this.gl.deleteTexture(this.table.tex);
+    this.gl.deleteFramebuffer(this.table.fbo);
+    this.gl.deleteProgram(this.lay);
     this.gl.deleteProgram(this.hide);
     this.gl.deleteProgram(this.cloth);
   }

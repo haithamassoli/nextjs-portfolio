@@ -26,6 +26,8 @@ function Scene() {
   const w = words[lang];
   const canvas = useRef<HTMLCanvasElement>(null);
   const opened = useRef(0);
+  /** The keyboard was on a button when the page began to change. */
+  const held = useRef(false);
   const foot = useRef<HTMLDivElement>(null);
   const engine = useRef<BookEngine>(null);
   const { life, lost } = useContextLife(canvas);
@@ -53,6 +55,7 @@ function Scene() {
           },
           onPage: (n) => {
             opened.current = n;
+            held.current = document.activeElement instanceof HTMLButtonElement;
             setPage(n);
           },
           onPull: setPulled,
@@ -78,7 +81,7 @@ function Scene() {
   useEffect(() => {
     if (turned.current === page) return;
     turned.current = page;
-    if (document.activeElement === document.body) document.querySelector<HTMLElement>(".book-pull")?.focus({ preventScroll: true });
+    if (held.current && document.activeElement === document.body) document.querySelector<HTMLElement>(".book-pull")?.focus({ preventScroll: true });
   }, [page]);
 
   // On a phone the tabs are a strip; keep the open one in sight.
@@ -92,6 +95,7 @@ function Scene() {
     if (engine.current) engine.current.go(next);
     else {
       opened.current = next;
+      held.current = document.activeElement instanceof HTMLButtonElement;
       setPage(next);
     }
   }, []);

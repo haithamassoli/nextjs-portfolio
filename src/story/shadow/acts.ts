@@ -33,8 +33,18 @@ export type Piece = {
   d: number | ((t: number) => number);
   /** How much of the dye is there. */
   o?: (t: number) => number;
+  /** Part of the man: neighbours like this are laid over each other, then dyed as one. */
+  body?: true;
+  /** How many times the picture repeats, side by side. */
+  repeat?: number;
 };
-export type Act = { chapter: ChapterId; part?: keyof typeof people; pieces: Piece[] };
+export type Act = {
+  chapter: ChapterId;
+  part?: keyof typeof people;
+  /** The act waits in the dark until the lamp comes here. */
+  find?: { x: number; y: number };
+  pieces: Piece[];
+};
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const go = (t: number, from: number, to: number) => {
@@ -45,9 +55,9 @@ const wave = (t: number, speed = 1, phase = 0) => Math.sin(t * speed + phase);
 
 const still = (art: Art, x = 0, y = 0, d = 0.02, s = 1): Piece => ({ art, m: () => at(x, y, 0, s), d });
 
-/** Two strips end to end: wide enough for any window. */
+/** One strip, its pattern repeated: wide enough for any window. */
 const ground = (art: Art, m = (_: number) => at(0, 0), d = 0.02): Piece[] =>
-  [-0.5, 0.5].map((k) => ({ art, m: (t) => mul(m(t), at(k * art.box[2], 0)), d }));
+  [{ art, m, d, repeat: 2 }];
 
 type Pose = {
   x: number;
@@ -102,7 +112,7 @@ function man(
     // The rod is held away from the cloth, so it is the softest thing on it.
     { art: THINGS.rod, m: (t, j) => mul(at(pose(t).x + (flip ? 3 : -3), 34 - 30 * s + (pose(t).y ?? 0), flip ? -5 : 5), at(0, j)), d: 0.2, o: () => 0.55 },
   ];
-  return list;
+  return list.map((x) => (x.art === THINGS.rod ? x : { ...x, body: true }));
 }
 
 const paper = (x: number, y: number, turn: number, d: number, k: number): Piece => ({
@@ -138,6 +148,7 @@ export const ACTS: Act[] = [
   },
   {
     chapter: "student",
+    find: { x: 22, y: 2 },
     pieces: [
       ...ground(THINGS.earth),
       still(THINGS.pylon, 47, 0, 0.12),
@@ -152,6 +163,7 @@ export const ACTS: Act[] = [
   },
   {
     chapter: "tangle",
+    find: { x: -20, y: -31 },
     pieces: [
       ...ground(THINGS.earth),
       still(THINGS.desk, 10, 0),
@@ -168,6 +180,7 @@ export const ACTS: Act[] = [
   },
   {
     chapter: "first",
+    find: { x: 20, y: -8 },
     pieces: [
       ...ground(THINGS.earth),
       { art: THINGS.wheel, m: (t) => at(20, -8, t * 5, 1.1), d: 0.03 },
@@ -184,6 +197,7 @@ export const ACTS: Act[] = [
   },
   {
     chapter: "work",
+    find: { x: 30, y: 2 },
     pieces: [
       ...ground(THINGS.waves, (t) => at(wave(t, 0.5) * 6, 1), 0.1),
       ...[
@@ -197,6 +211,7 @@ export const ACTS: Act[] = [
   },
   {
     chapter: "return",
+    find: { x: 22, y: 16 },
     pieces: [
       ...ground(THINGS.field),
       still(THINGS.trees, -46, 0, 0.1),
@@ -212,6 +227,7 @@ export const ACTS: Act[] = [
   {
     chapter: "people",
     part: "malabji",
+    find: { x: -14, y: 27 },
     pieces: [
       ...ground(THINGS.field),
       still(THINGS.flood, -52, 0, 0.12),
@@ -236,6 +252,7 @@ export const ACTS: Act[] = [
   {
     chapter: "people",
     part: "tools",
+    find: { x: 25, y: 14 },
     pieces: [
       ...ground(THINGS.rug),
       { art: THINGS.notice, m: (t, j) => at(-46, -8, wave(t, 0.7) * 1.6 + j * 10, 1), d: 0.06 },
@@ -253,6 +270,7 @@ export const ACTS: Act[] = [
   },
   {
     chapter: "self",
+    find: { x: 24, y: -22 },
     pieces: [
       still(THINGS.arch, 0, 0, 0.02),
       ...ground(THINGS.rug),
@@ -265,6 +283,7 @@ export const ACTS: Act[] = [
   },
   {
     chapter: "today",
+    find: { x: 24, y: -4 },
     pieces: [
       ...ground(THINGS.tiles),
       still(THINGS.shop, 24, 0),
@@ -277,6 +296,7 @@ export const ACTS: Act[] = [
   },
   {
     chapter: "contact",
+    find: { x: 34, y: -24 },
     pieces: [
       ...ground(THINGS.field),
       still(THINGS.tree, 46, 0, 0.05),
@@ -307,8 +327,10 @@ export const words: Record<Locale, Record<string, string>> = {
     lamp: "The lamp",
     lampHelp: "The lamp behind the cloth. Arrow keys move it.",
     near: "Lamp distance",
-    hintMouse: "Move the mouse: the lamp behind the cloth follows it. Turn the wheel to bring the lamp closer to the figures. Click the cloth to shake the figures.",
-    hintTouch: "Drag on the cloth to carry the lamp behind it. Tap it to shake the figures.",
+    hintMouse: "Move the mouse: the lamp behind the cloth follows it. Turn the wheel to bring the lamp closer to the figures. Bring it to the glimmer on the cloth, and the act begins.",
+    hintShake: "Click the cloth to shake the figures.",
+    hintTouch: "Drag on the cloth to carry the lamp behind it. Bring it to the glimmer, and the act begins.",
+    hintTap: "Tap the cloth to shake the figures.",
   },
   ar: {
     start: "ابدأ العرض",
@@ -320,7 +342,9 @@ export const words: Record<Locale, Record<string, string>> = {
     lamp: "المصباح",
     lampHelp: "المصباح خلف الستارة. حرّكه بالأسهم.",
     near: "بُعد المصباح",
-    hintMouse: "حرّك الفأرة فيتبعها المصباح خلف الستارة، وأدِر العجلة لتقرّبه من الشخوص، واضغط على الستارة لتهزّ الشخوص.",
-    hintTouch: "اسحب إصبعك على الستارة لتحمل المصباح خلفها، والمسها لتهزّ الشخوص.",
+    hintMouse: "حرّك الفأرة فيتبعها المصباح خلف الستارة، وأدِر العجلة لتقرّبه من الشخوص. خذه إلى البصيص على الستارة فيبدأ الفصل.",
+    hintShake: "اضغط على الستارة لتهزّ الشخوص.",
+    hintTouch: "اسحب إصبعك على الستارة لتحمل المصباح خلفها. خذه إلى البصيص فيبدأ الفصل.",
+    hintTap: "المس الستارة لتهزّ الشخوص.",
   },
 };

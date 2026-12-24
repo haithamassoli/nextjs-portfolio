@@ -48,15 +48,24 @@ body:has(.s-shadow) {
 .shade[data-mode="live"] > canvas {
   opacity: 1;
 }
-@media (min-width: 901px) {
+/* The still picture, for a browser without WebGL: beside the words, or above them. */
+.shade .shade-flat {
+  inset-inline-start: 380px;
+  width: auto;
+}
+.shade-flat svg {
+  overflow: visible;
+}
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   .shade .shade-flat {
-    inset-inline-start: 380px;
-    width: auto;
-    background: #a85f22;
+    inset: 56px 0 auto;
+    height: calc(45dvh - 56px);
   }
 }
 .lamp {
   touch-action: none;
+}
+[data-mode="live"] .lamp {
   cursor: none;
 }
 .lamp:focus-visible {
@@ -100,6 +109,8 @@ body:has(.s-shadow) {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  padding-block-end: 16px;
+  mask-image: linear-gradient(#000 calc(100% - 20px), #0000);
 }
 .plaque-in {
   animation: plaque-in 0.7s 0.15s both;
@@ -144,8 +155,9 @@ body:has(.s-shadow) {
 .plaque-hands {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
-  margin-top: 24px;
+  margin-top: 8px;
 }
 .story .act-go {
   min-height: 48px;
@@ -190,8 +202,7 @@ body:has(.s-shadow) {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 104px;
   min-height: 44px;
   color: var(--accent);
 }
@@ -228,7 +239,57 @@ body:has(.s-shadow) {
 .acts [aria-current] path {
   fill: var(--accent);
 }
-@media (max-width: 900px) {
+@media (prefers-reduced-motion: reduce) {
+  .if-motion {
+    display: none;
+  }
+}
+@media (max-height: 720px) {
+  .plaque {
+    inset-block: 84px 14px;
+    max-height: calc(100dvh - 98px);
+    padding: 24px 28px 12px;
+  }
+  .plaque h1,
+  .plaque h2 {
+    font-size: 30px;
+  }
+  .plaque-in {
+    font-size: 16px;
+  }
+  .acts {
+    margin-top: 6px;
+  }
+}
+/* A phone on its side. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .valance {
+    height: 50px;
+    background-size: 50px 50px;
+    background-position-y: 2px;
+  }
+  .plaque {
+    inset-block: 56px 4px;
+    inset-inline-start: max(8px, env(safe-area-inset-left));
+    width: 42vw;
+    max-height: calc(100dvh - 60px);
+    padding: 16px 22px 6px;
+  }
+  .plaque h1,
+  .plaque h2 {
+    font-size: 25px;
+  }
+  .plaque-hands {
+    margin-top: 0;
+  }
+  .acts {
+    margin-top: 0;
+  }
+  .shade .shade-flat {
+    inset-inline-start: 44vw;
+  }
+}
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   .s-shadow .dock {
     height: 48px;
     padding-inline: 6px;
@@ -251,10 +312,6 @@ body:has(.s-shadow) {
   .plaque h1,
   .plaque h2 {
     font-size: 31px;
-  }
-  .plaque-live {
-    padding-block-end: 14px;
-    mask-image: linear-gradient(#000 calc(100% - 18px), #0000);
   }
   .plaque-hands {
     margin-top: 6px;
