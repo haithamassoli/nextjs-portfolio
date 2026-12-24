@@ -1,0 +1,153 @@
+.s-wire {
+  --paper: #eef1ed;
+  --ink: #17231f;
+  --soft: #43534c;
+  --line: #17231f33;
+  --accent: #17231f;
+  --on-accent: #eef1ed;
+  --focus: #0e5a4c;
+  --scrim: #5d6b64aa;
+  --radius: 2px;
+}
+body:has(.s-wire) {
+  background: #c4ccc6;
+}
+.s-wire .dock {
+  inset-block-start: 14px;
+}
+.s-wire .dock :is(a, button):hover {
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  text-decoration-thickness: 2px;
+}
+.wire {
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.wire:active {
+  cursor: grabbing;
+}
+.wire canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100lvh;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+.wire[data-live] canvas {
+  opacity: 1;
+}
+.wire-stop {
+  position: relative;
+  min-height: 118vh;
+  display: grid;
+  align-items: center;
+  /* The words stand on the wire. */
+  padding-inline: clamp(20px, 6vw, 110px);
+}
+.wire-stop:last-child {
+  min-height: 100vh;
+}
+.wire-stop:first-of-type {
+  min-height: 100vh;
+}
+.wire-words {
+  position: relative;
+  width: min(400px, 100%);
+  user-select: text;
+  cursor: auto;
+}
+@media (min-width: 861px) {
+  .wire-words {
+    align-self: center;
+    translate: 0 calc(21vh - 50%);
+  }
+}
+.wire-words > * + * {
+  margin-top: 14px !important;
+}
+.wire-words h1 {
+  font-size: clamp(52px, 6.6vw, 104px);
+  font-weight: 500;
+  line-height: 1.02;
+  margin-inline-start: -0.04em;
+}
+.wire-words h2 {
+  font-size: clamp(32px, 3.5vw, 50px);
+  font-weight: 500;
+  line-height: 1.16;
+}
+[data-lang="ar"] .wire-words :is(h1, h2) {
+  line-height: 1.3;
+}
+.wire-words p {
+  font-weight: 350;
+}
+.wire-when {
+  color: var(--soft);
+}
+.wire-words .works button,
+.wire-switch {
+  border-color: #17231f66;
+}
+.story .wire-switch {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #17231f66;
+  border-radius: 2px;
+}
+.story .wire-switch:hover {
+  border-color: var(--ink);
+}
+.wire-hint {
+  color: var(--soft);
+  font-size: 15px;
+}
+.wire-flat {
+  position: absolute;
+  inset-inline-end: 4vw;
+  inset-block: 0;
+  margin-block: auto;
+  width: min(58vw, 900px);
+  height: auto;
+  overflow: visible;
+}
+.wire[data-live] .wire-flat {
+  visibility: hidden;
+}
+.wire-flat path {
+  fill: none;
+  stroke: #a85a30;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wire-flat circle {
+  fill: #a85a30;
+}
+@media (max-width: 860px) {
+  .wire-stop {
+    align-items: end;
+    padding-block-end: 8vh;
+    min-height: 112lvh;
+  }
+  .wire-stop:first-of-type,
+  .wire-stop:last-child {
+    min-height: 100svh;
+  }
+  .wire-words {
+    width: 100%;
+  }
+  .wire-words h1 {
+    font-size: clamp(44px, 14vw, 72px);
+  }
+  .wire-flat {
+    inset-inline: 4vw;
+    inset-block: 12vh auto;
+    width: auto;
+    margin: 0;
+  }
+}
