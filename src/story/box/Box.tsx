@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { flushSync } from "react-dom";
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { profile } from "@/content/profile";
@@ -18,17 +19,25 @@ export default function Box({ data, fonts }: { data: StoryData; fonts: string })
   );
 }
 
+/** How long a slip takes from the box to the hand. */
+const LONG = 1320;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** Where each slip stands: two rows of eight, none quite straight. */
-const stand = (i: number): CSSProperties => {
-  const back = i % 2 === 0;
-  const k = Math.floor(i / 2);
+/** Where each slip stands, by row and column of four: the first question at the back, all of them to be read. */
+const stand = (i: number) => {
+  const [row, col] = [Math.floor(i / 4), i % 4];
   return {
-    "--x": `${23 + k * 7.1 + (back ? 0 : 3.2) + ((i * 37) % 5) * 0.25}%`,
-    "--up": `${(back ? 16.5 : 9.5) + ((i * 53) % 7) * 0.55}%`,
-    "--turn": `${((i * 29) % 9) - 4}deg`,
-    zIndex: back ? 1 : 2,
-  } as CSSProperties;
+    "--bx": `${28.7 + col * 14.2 + (row % 2) * 0.9 - 0.45}%`,
+    "--bu": `${33 - row * 8.2 + ((i * 53) % 5) * 0.12}%`,
+    "--turn": `${(((i * 29) % 7) - 3) * 0.35}deg`,
+    "--row": row,
+  };
+};
+/** A small screen has room for nine that can be read. The rest are in the list. */
+const NINE = ["who", "first", "stop", "learn", "job", "return", "malabji", "faith", "hire"];
+const few = (id: string) => {
+  const i = NINE.indexOf(id);
+  const [row, col] = [Math.floor(i / 3), i % 3];
+  return i < 0 ? {} : { "--fx": `${31.2 + col * 18.8 + (row % 2) * 0.8 - 0.4}%`, "--fr": row };
 };
 
 function Table() {
@@ -40,7 +49,7 @@ function Table() {
     () => [
       // Asked by name, a project answers for itself, unless it has a slip of its own.
       ...data.works.filter((x) => !["malabji", "pennywise"].includes(x.slug)).map((x) => entry(`work:${x.slug}`, `${x.title} ${x.slug}`)),
-      ...slips.map((s) => entry(s.id, `${s.hints} ${s.ask}`)),
+      ...slips.map((s) => entry(s.id, `${s.hints}`, s.asks)),
     ],
     [slips, data.works],
   );
@@ -64,7 +73,8 @@ function Table() {
     },
     [play, slips],
   );
-  const next = slips.find((s) => !seen.includes(s.id));
+  // Once all are read, they come round again.
+  const next = slips.find((s) => !seen.includes(s.id)) ?? slips[(slips.findIndex((s) => s.id === drawn?.slip.id) + 1) % slips.length];
 
   const ask = (q: string) => {
     const best = closest(q, entries);
@@ -72,17 +82,23 @@ function Table() {
       const slip = slips.find((s) => s.id === best);
       if (slip) return draw(slip);
       const work = data.works.find((x) => `work:${x.slug}` === best)!;
-      return draw({ id: best, ask: w.what.replace("{x}", work.title), body: [work.summary], works: [work.slug], hints: "" });
+      return draw({ id: best, ask: w.what.replace("{x}", work.title), body: [work.summary], works: [work.slug], hints: "", asks: "" });
     }
-    draw({ id: "blank", ask: q, body: [w.none], works: [], end: "send", hints: "" });
+    draw({ id: "blank", ask: q, body: [w.none], works: [], end: "send", hints: "", asks: "" });
   };
 
   const paper = useRef<{ close: () => void }>(null);
   const putAway = useCallback(() => {
     setDrawn((d) => {
-      // Back to where it was taken from, or to the question.
+      // Back to where it was taken from.
       const from = d && box.current?.querySelector<HTMLElement>(`[data-slip="${d.slip.id}"]`);
-      requestAnimationFrame(() => (from ?? field.current)?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => {
+        // Not the field: on a phone that would bring up the keyboard.
+        if (!from?.offsetWidth) return document.querySelector<HTMLElement>(".ask-next")?.focus({ preventScroll: true });
+        // It drops in among the others. A question being typed keeps the focus.
+        if (!calm()) from.animate([{ translate: "0 -6cqw" }, { translate: "0 0" }], { duration: 420, easing: "cubic-bezier(.3,1.5,.5,1)" });
+        if (document.activeElement !== field.current || !field.current?.value) from.focus({ preventScroll: true });
+      });
       return undefined;
     });
   }, []);
@@ -97,9 +113,10 @@ function Table() {
 
   return (
     <main className="ask" data-reading={drawn ? "" : undefined}>
+      {drawn && <h1 className="sr">{data.name}</h1>}
       <div className="ask-side">
         {drawn ? (
-          <Paper key={drawn.key} ref={paper} slip={drawn.slip} from={drawn.from} onGone={putAway}>
+          <Paper key={drawn.key} ref={paper} slip={drawn.slip} from={drawn.from} slot={() => box.current?.querySelector(`[data-slip="${drawn.slip.id}"]`)?.getBoundingClientRect()} busy={() => document.activeElement === field.current && !!field.current?.value} onGone={putAway}>
             {drawn.slip.end === "projects" && (
               <button type="button" className="ask-do" onClick={openIndex}>
                 {w.projects}
@@ -120,7 +137,7 @@ function Table() {
         )}
 
         <div className="ask-hands">
-          <button type="button" className="ask-next" onClick={() => draw(next ?? slips[slips.length - 1])}>
+          <button type="button" className="ask-next" onClick={() => draw(next)}>
             {seen.length ? w.next : w.first}
           </button>
           {drawn && (
@@ -167,6 +184,7 @@ function Table() {
           />
         ))}
         <Image className="box-front" src="/story/box/front.webp" alt="" fill priority unoptimized draggable={false} />
+        <div className="box-wall" aria-hidden />
       </div>
 
       <Sheet ref={list} label={w.all} className="sheet-questions">
@@ -183,6 +201,7 @@ function Table() {
                 }}
               >
                 {s.ask}
+                {seen.includes(s.id) && <span className="sr">, {w.seen}</span>}
               </button>
             </li>
           ))}
@@ -195,7 +214,7 @@ function Table() {
 
 /** A folded slip in the box. Click it, or take it by the edge and pull. */
 function Standing({ slip, index, read, out, near, onDraw }: { slip: Slip; index: number; read: boolean; out: boolean; near: boolean; onDraw: () => void }) {
-  const { play } = useStory();
+  const { data, play } = useStory();
   const grip = useRef<{ y: number; done: boolean } | null>(null);
   const pulled = useRef(false);
   const let_go = (el: HTMLElement) => {
@@ -211,7 +230,8 @@ function Standing({ slip, index, read, out, near, onDraw }: { slip: Slip; index:
       data-read={read || undefined}
       data-out={out || undefined}
       data-near={near || undefined}
-      style={stand(index)}
+      data-few={NINE.includes(slip.id) || undefined}
+      style={{ ...stand(index), ...few(slip.id) } as CSSProperties}
       onPointerDown={(e) => {
         if (e.button) return;
         pulled.current = false;
@@ -242,12 +262,13 @@ function Standing({ slip, index, read, out, near, onDraw }: { slip: Slip; index:
       }}
     >
       <span>{slip.ask}</span>
+      {read && <span className="sr">, {words[data.lang].seen}</span>}
     </button>
   );
 }
 
 /** A slip out of the box: it flies here folded in three, and opens. */
-function Paper({ ref, slip, from, onGone, children }: { ref: React.Ref<{ close: () => void }>; slip: Slip; from?: DOMRect; onGone: () => void; children: ReactNode }) {
+function Paper({ ref, slip, from, slot, busy, onGone, children }: { ref: React.Ref<{ close: () => void }>; slip: Slip; from?: DOMRect; slot: () => DOMRect | undefined; busy: () => boolean; onGone: () => void; children: ReactNode }) {
   const { play } = useStory();
   const whole = useRef<HTMLElement>(null);
   const folds = useRef<HTMLDivElement>(null);
@@ -262,50 +283,57 @@ function Paper({ ref, slip, from, onGone, children }: { ref: React.Ref<{ close: 
     else setHeight(whole.current!.offsetHeight);
   }, []);
 
-  useLayoutEffect(() => {
-    const el = folds.current;
-    if (!height || !el) return;
+  /** The way from the box to the open page. Backwards, it is the way home. */
+  const moves = useCallback((high: number, slot?: DOMRect) => {
+    const el = folds.current!;
     const here = el.getBoundingClientRect();
-    const strip = height / 3;
+    const strip = high / 3;
     const [a, b, c] = el.querySelectorAll<HTMLElement>(".fold");
-    const x = from ? from.left + from.width / 2 - (here.left + here.width / 2) : 0;
-    const y = from ? from.top + from.height / 2 - (here.top + strip / 2) : 200;
-    const s = from ? from.width / here.width : 0.4;
-    const fly = { duration: 620, easing: "cubic-bezier(.3,.9,.3,1)", fill: "both" } as const;
-    const turn = (delay: number) => ({ duration: 520, delay, easing: "cubic-bezier(.35,.1,.2,1.15)", fill: "both" }) as const;
-    running.current = [
+    const s = slot?.width ? slot.width / here.width : 0.4;
+    const x = slot?.width ? slot.left + slot.width / 2 - (here.left + here.width / 2) : 0;
+    const y = slot?.width ? slot.top + (strip * s) / 2 - (here.top + strip / 2) : 200;
+    // All of them end together, so that they can also turn back together.
+    const time = (delay: number, duration: number, easing: string) => ({ delay, duration, endDelay: LONG - delay - duration, easing, fill: "both" }) as const;
+    const turn = (delay: number) => time(delay, 520, "cubic-bezier(.35,.1,.2,1.15)");
+    return [
       a.animate(
         [
           { transform: `translate(${x}px, ${y}px) scale(${s}) rotate(3deg)` },
           { transform: `translate(${x * 0.75}px, ${Math.min(y, 0) - 40}px) scale(${(s + 1) / 2}) rotate(-4deg)`, offset: 0.45 },
           { transform: `translate(0, ${strip * 0.5}px) scale(1) rotate(0deg)` },
         ],
-        fly,
+        time(0, 620, "cubic-bezier(.3,.9,.3,1)"),
       ),
-      a.animate([{ translate: `0 0` }, { translate: `0 ${-strip * 0.5}px` }], turn(520)),
+      a.animate([{ translate: "0 0" }, { translate: `0 ${-strip * 0.5}px` }], turn(520)),
       b.animate([{ transform: "rotateX(-178deg)" }, { transform: "rotateX(0deg)" }], turn(520)),
       c.animate([{ transform: "rotateX(177deg)" }, { transform: "rotateX(0deg)" }], turn(800)),
       ...[b, c].map((f, i) => f.querySelector(".fold-shade")!.animate([{ opacity: 0.55 }, { opacity: 0 }], turn(520 + i * 280))),
     ];
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!height || closing.current) return;
+    const now = moves(height, from);
+    running.current = now;
     const sound = setTimeout(() => play("page"), 560);
-    const last = running.current[3];
-    let gone = false;
-    last.finished
-      .then(() => {
-        if (gone || closing.current) return;
-        setOpen(true);
-      })
-      .catch(() => {});
+    now[0].finished.then(() => !closing.current && setOpen(true)).catch(() => {});
     return () => {
-      gone = true;
       clearTimeout(sound);
-      running.current.forEach((r) => r.cancel());
+      now.forEach((r) => r.cancel());
     };
-  }, [height, from, play]);
+  }, [height, from, play, moves]);
 
   // Hidden things cannot be focused, so this waits until the page is there.
+  // Someone who is already typing the next question is told, and keeps the field.
+  const [told, setTold] = useState(false);
+  const latest = useRef({ slot, busy });
   useEffect(() => {
-    if (open) title.current?.focus({ preventScroll: true });
+    latest.current = { slot, busy };
+  });
+  useEffect(() => {
+    if (!open) return;
+    if (latest.current.busy()) setTold(true);
+    else title.current?.focus({ preventScroll: true });
   }, [open]);
 
   const close = useCallback(() => {
@@ -313,13 +341,23 @@ function Paper({ ref, slip, from, onGone, children }: { ref: React.Ref<{ close: 
     closing.current = true;
     play("slide");
     if (calm() || !running.current.length) return onGone();
-    setOpen(false);
+    if (open) {
+      // The window or the box may have changed since it was opened, so the way home is measured anew.
+      const high = whole.current!.offsetHeight;
+      flushSync(() => {
+        setHeight(high);
+        setOpen(false);
+      });
+      running.current.forEach((r) => r.cancel());
+      running.current = moves(high, latest.current.slot());
+      running.current.forEach((r) => (r.currentTime = LONG));
+    }
     running.current.forEach((r) => {
-      r.updatePlaybackRate(-1.7);
+      r.playbackRate = -1.5;
       r.play();
     });
     void Promise.all(running.current.map((r) => r.finished)).then(onGone, () => {});
-  }, [onGone, play]);
+  }, [onGone, play, open, moves]);
   useLayoutEffect(() => {
     if (typeof ref === "function") return void ref({ close });
     if (ref) (ref as React.RefObject<{ close: () => void } | null>).current = { close };
@@ -347,21 +385,24 @@ function Paper({ ref, slip, from, onGone, children }: { ref: React.Ref<{ close: 
   );
   return (
     <div className="paper-room">
-      <article className="paper" ref={whole} data-open={open || undefined}>
+      <article className="paper" ref={whole} data-open={open || undefined} data-blank={slip.id === "blank" || undefined}>
         {inside(
           <h2 ref={title} tabIndex={-1}>
             {slip.ask}
           </h2>,
         )}
       </article>
-      {height > 0 && !open && (
-        // Three strips, each with its third of the same page, only while the paper moves.
-        <div className="folds" ref={folds} aria-hidden inert style={{ height }}>
+      <p className="sr" role="status">
+        {told && slip.ask}
+      </p>
+      {height > 0 && (
+        // Three strips, each with its third of the same page, seen only while the paper moves.
+        <div className="folds" ref={folds} aria-hidden inert data-still={open || undefined} style={{ height }}>
           {[2, 1, 0].reduce<ReactNode>(
             (inner, i) => (
               <div className="fold" style={{ height: height / 3 + 0.5 }}>
                 <div className="fold-face">
-                  <div className="paper" data-copy style={{ top: (-i * height) / 3, height }}>
+                  <div className="paper" data-copy data-blank={slip.id === "blank" || undefined} style={{ top: (-i * height) / 3, height }}>
                     {inside(<h2>{slip.ask}</h2>)}
                   </div>
                   <div className="fold-shade" />

@@ -160,7 +160,13 @@ body:has(.s-box) {
   pointer-events: none;
 }
 .box .box-front {
-  z-index: 3;
+  z-index: 5;
+}
+/* The carved front is wood: what stands behind it cannot be touched through it. */
+.box-wall {
+  position: absolute;
+  inset: 50% 0 0;
+  z-index: 6;
 }
 .mouth {
   position: absolute;
@@ -176,20 +182,23 @@ body:has(.s-box) {
   background: #dce5ec;
 }
 .story .slip {
+  --x: var(--bx);
+  --up: var(--bu);
+  z-index: calc(var(--row) + 1);
   position: absolute;
   left: var(--x);
   top: calc(47.5% - var(--up));
-  width: 14.6cqw;
-  height: 31cqw;
-  margin-inline: -7.3cqw;
-  padding: 1.5cqw 1.1cqw 0;
+  width: 14.1cqw;
+  height: calc(var(--up) + 8cqw);
+  margin-inline: -7.05cqw;
+  padding: 0.9cqw 0.4cqw 0;
   display: flex;
   align-items: flex-start;
   justify-content: center;
   text-align: center;
   color: var(--ink);
   background:
-    linear-gradient(#1d2a3600 48%, #0c1a14a0 96%),
+    linear-gradient(#1d2a3600 40%, #0c1a1470 96%),
     linear-gradient(100deg, #f1f6fa, #d3dee7 60%, #c2d0db);
   border-radius: 2px 2px 0 0;
   box-shadow: 0 0 0 0.5px #1d2a3640, 0 -2px 8px #0a1c1440;
@@ -205,12 +214,13 @@ body:has(.s-box) {
 }
 .slip span {
   display: block;
-  font: 500 max(11px, 1.95cqw) / 1.25 var(--f-body);
+  font: 500 max(11px, 1.78cqw) / 1.16 var(--f-body);
+  text-wrap: balance;
 }
 .slip[data-read] {
   color: #1d2a36;
   background:
-    linear-gradient(#1d2a3600 48%, #0c1a14a0 96%),
+    linear-gradient(#1d2a3600 40%, #0c1a1470 96%),
     linear-gradient(100deg, #e9d5a6, #d9bd80);
 }
 .story .slip:hover,
@@ -237,7 +247,9 @@ body:has(.s-box) {
   margin-inline: -14px;
 }
 .paper {
-  padding: 34px 38px 34px;
+  --pad: 34px;
+  --side: 38px;
+  padding: var(--pad) var(--side);
   color: var(--ink);
   background:
     linear-gradient(#1d2a3612, #1d2a3600 7px) 0 33.333% / 100% 12px no-repeat,
@@ -246,6 +258,7 @@ body:has(.s-box) {
   border-radius: 2px;
 }
 .paper:not([data-copy]) {
+  padding-bottom: 0;
   max-height: 100%;
   overflow: auto;
   overscroll-behavior: contain;
@@ -254,6 +267,24 @@ body:has(.s-box) {
 }
 .paper[data-open] {
   visibility: visible;
+}
+.folds[data-still] {
+  visibility: hidden;
+}
+/* More below: the paper fades until its end is reached. */
+.paper:not([data-copy])::after {
+  content: "";
+  display: block;
+  position: sticky;
+  bottom: 0;
+  height: var(--pad);
+  margin-inline: calc(var(--side) * -1);
+  background: linear-gradient(#dce5ec00, #d8e2ea 80%);
+  pointer-events: none;
+}
+.paper[data-blank] h2 {
+  font-size: 28px;
+  overflow-wrap: anywhere;
 }
 .paper h2 {
   font-size: clamp(34px, 3.3vw, 50px);
@@ -375,13 +406,43 @@ body:has(.s-box) {
   color: #8a6a1f;
 }
 
+@media (max-height: 800px) {
+  [data-lang="en"] .paper dl > div,
+  [data-lang="en"] .paper :is(dt, dd) {
+    display: inline;
+  }
+  [data-lang="en"] .paper dt::after {
+    content: ": ";
+  }
+  [data-lang="en"] .paper dd::after {
+    content: ". ";
+  }
+  [data-lang="en"] .paper dl {
+    display: block;
+    line-height: 1.5;
+  }
+}
+/* Fewer slips, wide enough to be read. */
+@media (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  .story .slip {
+    --x: var(--fx);
+    z-index: calc(var(--fr) + 1);
+    --up: calc(31% - var(--fr) * 10%);
+    width: 18.7cqw;
+    margin-inline: -9.35cqw;
+  }
+  .story .slip:not([data-few]) {
+    display: none;
+  }
+}
 @media (max-height: 760px) {
   .ask-side {
     gap: 14px;
     padding-block: 60px 16px;
   }
   .paper {
-    padding: 22px 28px;
+    --pad: 26px;
+    --side: 28px;
   }
   .paper h2 {
     font-size: 32px;
@@ -446,7 +507,8 @@ body:has(.s-box) {
     font-size: 17px;
   }
   .paper {
-    padding: 22px 22px 24px;
+    --pad: 24px;
+    --side: 22px;
   }
   .paper h2 {
     font-size: 31px;
@@ -475,6 +537,9 @@ body:has(.s-box) {
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
+  .story .slip {
+    --up: calc(35% - var(--fr) * 12%);
+  }
   .s-box .dock {
     height: 46px;
   }
@@ -497,7 +562,8 @@ body:has(.s-box) {
     display: none;
   }
   .paper {
-    padding: 16px 22px;
+    --pad: 18px;
+    --side: 22px;
   }
   .paper h2 {
     font-size: 26px;
