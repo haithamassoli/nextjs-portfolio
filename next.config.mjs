@@ -10,6 +10,7 @@ const nextConfig = {
       { source: "/", destination: "/en", permanent: false },
       { source: "/blog", destination: "/en/blog", permanent: true },
       { source: "/hire-me", destination: "/en/hire-me", permanent: true },
+      { source: "/story", destination: "/en/story", permanent: false },
     ];
   },
   typescript: {

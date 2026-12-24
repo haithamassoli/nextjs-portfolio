@@ -1,0 +1,593 @@
+.s-box {
+  --paper: #dce5ec;
+  --ink: #1d2a36;
+  --soft: #46586a;
+  --line: #1d2a3633;
+  --accent: #2f5d4a;
+  --on-accent: #fff;
+  --focus: #f0c566;
+  --scrim: #0f211ab8;
+  --radius: 4px;
+  --brass: #e2b65b;
+}
+body:has(.s-box) {
+  background: #24493a;
+}
+.s-box .dock {
+  inset: 0 0 auto;
+  height: 58px;
+  padding-inline: 26px;
+  justify-content: flex-end;
+  color: #dfeae2;
+}
+.s-box .dock-home {
+  margin-inline-end: auto;
+}
+.s-box .dock :is(a, button):hover {
+  color: var(--brass);
+}
+.ask {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(54vw, 96dvh);
+  gap: 24px;
+  align-items: center;
+  padding-inline-start: max(40px, 6vw);
+  color: #eef4ef;
+  /* Green cloth under a lamp. */
+  background:
+    radial-gradient(90% 90% at 70% 34%, #ffd9922e, #0000 60%),
+    radial-gradient(130% 120% at 66% 40%, #2f5d4a 0 30%, #1a382c 78%, #11271f);
+}
+[dir="rtl"] .ask {
+  background:
+    radial-gradient(90% 90% at 30% 34%, #ffd9922e, #0000 60%),
+    radial-gradient(130% 120% at 34% 40%, #2f5d4a 0 30%, #1a382c 78%, #11271f);
+}
+.ask-side {
+  position: relative;
+  z-index: 3;
+  height: 100dvh;
+  min-width: 0;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  padding-block: 76px 34px;
+}
+.ask-hello > * + * {
+  margin-top: 14px !important;
+}
+.ask-hello h1 {
+  font-size: clamp(54px, 6.4vw, 104px);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--brass);
+}
+[data-lang="ar"] .ask-hello h1 {
+  line-height: 1.3;
+}
+.ask-hello p {
+  max-width: 24em;
+  font-size: 23px;
+  line-height: 1.55;
+}
+.ask-hello .ask-how {
+  font-size: 18px;
+  color: #b9cfc1;
+}
+.ask-hands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ask-hands [role="status"] {
+  color: #b9cfc1;
+  margin-inline-start: 6px;
+}
+.story .ask-hands button {
+  min-height: 50px;
+  padding: 0 20px;
+  border: 1px solid #ffffff55;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.story .ask-hands button:hover {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+.story .ask-hands .ask-next {
+  padding-inline: 26px;
+  background: var(--brass);
+  border-color: var(--brass);
+  color: #1d1408;
+  font-weight: 700;
+}
+.story .ask-hands .ask-next:hover {
+  background: #f0c974;
+  color: #1d1408;
+}
+.ask-form {
+  display: flex;
+  align-items: stretch;
+  max-width: 520px;
+  color: var(--ink);
+  background: #dce5ec;
+  border-radius: 3px;
+  box-shadow: 0 6px 18px #0a1c1455;
+}
+.ask-form:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.ask-form input {
+  flex: 1;
+  min-width: 0;
+  height: 58px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 19px/1 var(--f-body);
+  outline: none;
+}
+.ask-form input::placeholder {
+  color: #5a6b7b;
+}
+.story .ask-form button {
+  padding: 0 24px;
+  color: var(--accent);
+  font-weight: 700;
+  border-inline-start: 1px dashed #1d2a3666;
+}
+.story .ask-form button:hover {
+  background: #cbd7e0;
+}
+
+/* ---- the box, and what stands in it ---- */
+.box {
+  position: relative;
+  aspect-ratio: 1000 / 950;
+  container-type: inline-size;
+  translate: 0 2.5%;
+  user-select: none;
+}
+.box > img {
+  pointer-events: none;
+}
+.box .box-front {
+  z-index: 5;
+}
+/* The carved front is wood: what stands behind it cannot be touched through it. */
+.box-wall {
+  position: absolute;
+  inset: 50% 0 0;
+  z-index: 6;
+}
+.mouth {
+  position: absolute;
+  left: 42%;
+  top: 30%;
+  width: 16%;
+  height: 18%;
+  opacity: 0;
+}
+.mouth[data-near] {
+  z-index: 1;
+  opacity: 1;
+  background: #dce5ec;
+}
+.story .slip {
+  --x: var(--bx);
+  --up: var(--bu);
+  z-index: calc(var(--row) + 1);
+  position: absolute;
+  left: var(--x);
+  top: calc(47.5% - var(--up));
+  width: 14.1cqw;
+  height: calc(var(--up) + 8cqw);
+  margin-inline: -7.05cqw;
+  padding: 0.9cqw 0.4cqw 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: center;
+  color: var(--ink);
+  background:
+    linear-gradient(#1d2a3600 40%, #0c1a1470 96%),
+    linear-gradient(100deg, #f1f6fa, #d3dee7 60%, #c2d0db);
+  border-radius: 2px 2px 0 0;
+  box-shadow: 0 0 0 0.5px #1d2a3640, 0 -2px 8px #0a1c1440;
+  transform: translateY(var(--pull, 0)) rotate(var(--turn));
+  transform-origin: 50% 100%;
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+  touch-action: none;
+  cursor: grab;
+}
+[dir="rtl"] .slip {
+  left: auto;
+  right: var(--x);
+}
+.slip span {
+  display: block;
+  font: 500 max(11px, 1.78cqw) / 1.16 var(--f-body);
+  text-wrap: balance;
+}
+.slip[data-read] {
+  color: #1d2a36;
+  background:
+    linear-gradient(#1d2a3600 40%, #0c1a1470 96%),
+    linear-gradient(100deg, #e9d5a6, #d9bd80);
+}
+.story .slip:hover,
+.story .slip:focus-visible {
+  transform: translateY(-9cqw) rotate(0deg);
+}
+.story .slip[data-near] {
+  transform: translateY(-14cqw) rotate(0deg) scale(1.04);
+}
+.story .slip[data-held] {
+  transform: translateY(calc(-9cqw + var(--pull, 0px))) rotate(0deg);
+  transition: none;
+  cursor: grabbing;
+}
+.story .slip[data-out] {
+  visibility: hidden;
+}
+
+/* ---- the slip in the hand ---- */
+.paper-room {
+  position: relative;
+  min-height: 0;
+  perspective: 1500px;
+  margin-inline: -14px;
+}
+.paper {
+  --pad: 34px;
+  --side: 38px;
+  padding: var(--pad) var(--side);
+  color: var(--ink);
+  background:
+    linear-gradient(#1d2a3612, #1d2a3600 7px) 0 33.333% / 100% 12px no-repeat,
+    linear-gradient(#1d2a3612, #1d2a3600 7px) 0 66.666% / 100% 12px no-repeat,
+    linear-gradient(100deg, #eef4f8, #dce5ec 55%, #d0dbe4);
+  border-radius: 2px;
+}
+.paper:not([data-copy]) {
+  padding-bottom: 0;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  visibility: hidden;
+  box-shadow: 0 20px 44px #06140ea0, 0 2px 5px #06140e60;
+}
+.paper[data-open] {
+  visibility: visible;
+}
+.folds[data-still] {
+  visibility: hidden;
+}
+/* More below: the paper fades until its end is reached. */
+.paper:not([data-copy])::after {
+  content: "";
+  display: block;
+  position: sticky;
+  bottom: 0;
+  height: var(--pad);
+  margin-inline: calc(var(--side) * -1);
+  background: linear-gradient(#dce5ec00, #d8e2ea 80%);
+  pointer-events: none;
+}
+.paper[data-blank] h2 {
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+.paper h2 {
+  font-size: clamp(34px, 3.3vw, 50px);
+  font-weight: 400;
+  line-height: 1.12;
+  color: #234a3a;
+  outline: none;
+}
+[data-lang="ar"] .paper h2 {
+  line-height: 1.45;
+}
+.paper > * + * {
+  margin-top: 16px !important;
+}
+.paper > p {
+  font-size: 20px;
+  line-height: 1.6;
+}
+.paper dl {
+  display: grid;
+  gap: 8px;
+  font-size: 17px;
+}
+.paper dl > div {
+  display: grid;
+  grid-template-columns: 8.2em 1fr;
+  gap: 12px;
+}
+.paper dt {
+  font-weight: 700;
+}
+.paper dd {
+  margin: 0;
+  color: var(--soft);
+}
+[dir="rtl"] .paper dd {
+  text-align: right;
+}
+.paper .works button,
+.paper .contact-links a:not(.primary) {
+  background: #f8fbfd;
+}
+.story .ask-do {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 3px;
+}
+.story .ask-do:hover {
+  background: #234a3a;
+}
+.folds {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  transform-style: preserve-3d;
+}
+.fold {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+.fold .fold {
+  top: calc(100% - 0.5px);
+}
+.fold-face,
+.fold-back,
+.fold-shade {
+  position: absolute;
+  inset: 0;
+}
+.fold-face {
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.fold-face .paper {
+  position: absolute;
+  inset-inline: 0;
+}
+.fold-shade {
+  background: #1d2a36;
+  opacity: 0;
+}
+.fold-back {
+  background: linear-gradient(100deg, #cfdae3, #e4ecf2);
+  transform: rotateX(180deg);
+  backface-visibility: hidden;
+}
+
+/* ---- all the questions ---- */
+.sheet-questions ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet-questions li {
+  border-top: 1px solid var(--line);
+}
+.story .sheet-questions li button {
+  width: 100%;
+  min-height: 50px;
+  text-align: start;
+  font-size: 19px;
+}
+.story .sheet-questions li button:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.sheet-questions [data-read]::after {
+  content: " ✓";
+  color: #8a6a1f;
+}
+
+@media (max-height: 800px) {
+  [data-lang="en"] .paper dl > div,
+  [data-lang="en"] .paper :is(dt, dd) {
+    display: inline;
+  }
+  [data-lang="en"] .paper dt::after {
+    content: ": ";
+  }
+  [data-lang="en"] .paper dd::after {
+    content: ". ";
+  }
+  [data-lang="en"] .paper dl {
+    display: block;
+    line-height: 1.5;
+  }
+}
+/* Fewer slips, wide enough to be read. */
+@media (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  .story .slip {
+    --x: var(--fx);
+    z-index: calc(var(--fr) + 1);
+    --up: calc(31% - var(--fr) * 10%);
+    width: 18.7cqw;
+    margin-inline: -9.35cqw;
+  }
+  .story .slip:not([data-few]) {
+    display: none;
+  }
+}
+@media (max-height: 760px) {
+  .ask-side {
+    gap: 14px;
+    padding-block: 60px 16px;
+  }
+  .paper {
+    --pad: 26px;
+    --side: 28px;
+  }
+  .paper h2 {
+    font-size: 32px;
+  }
+  .paper > p {
+    font-size: 18px;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .ask {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+  }
+  .s-box .dock {
+    height: 50px;
+    padding-inline: 6px;
+  }
+  .ask-side {
+    width: 100%;
+    max-width: 640px;
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 60px 18px 0;
+  }
+  .ask-hello {
+    margin-block: auto;
+  }
+  .paper-room {
+    margin: 0;
+    margin-bottom: auto;
+  }
+  .ask-hello h1 {
+    font-size: 58px;
+  }
+  .ask-hello p {
+    font-size: 20px;
+  }
+  .ask-hello .ask-how,
+  .ask-hands [role="status"] {
+    font-size: 16px;
+  }
+  .story .ask-hands button {
+    min-height: 46px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+  .story .ask-hands .ask-next {
+    padding-inline: 18px;
+  }
+  .ask-form {
+    width: 100%;
+    max-width: none;
+  }
+  .ask-form input {
+    height: 52px;
+    font-size: 17px;
+  }
+  .paper {
+    --pad: 24px;
+    --side: 22px;
+  }
+  .paper h2 {
+    font-size: 31px;
+  }
+  .paper > p {
+    font-size: 18px;
+    line-height: 1.55;
+  }
+  .paper dl {
+    font-size: 15px;
+  }
+  .paper dl > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  /* The lid goes behind the words, and the foot below the edge of the screen. */
+  .box {
+    flex: none;
+    width: min(112vw, 560px);
+    margin-top: 6px;
+    margin-bottom: calc(min(112vw, 560px) * -0.32);
+  }
+  .ask[data-reading] .box {
+    margin-top: calc(min(112vw, 560px) * -0.24);
+    margin-bottom: calc(min(112vw, 560px) * -0.4);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .story .slip {
+    --up: calc(38% - var(--fr) * 13%);
+  }
+  .slip span {
+    font-size: 10px;
+  }
+  .s-box .dock {
+    height: 46px;
+  }
+  .ask {
+    padding-inline-start: 24px;
+    grid-template-columns: minmax(0, 1fr) 40vw;
+  }
+  .ask-side {
+    gap: 10px;
+    padding-block: 48px 10px;
+  }
+  .ask-hello h1 {
+    font-size: 40px;
+  }
+  .ask-hello p {
+    font-size: 17px;
+  }
+  .ask-hello .ask-how,
+  .ask-hands [role="status"] {
+    display: none;
+  }
+  .paper {
+    --pad: 18px;
+    --side: 22px;
+  }
+  .paper h2 {
+    font-size: 26px;
+  }
+  .paper > * + * {
+    margin-top: 8px !important;
+  }
+  .story .ask-hands button {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .ask-form input {
+    height: 46px;
+  }
+  /* The paper needs all of the height; the question comes back with the box. */
+  .ask[data-reading] :is(.ask-form, .ask-all) {
+    display: none;
+  }
+}
+/* The focus is put there for a screen reader, not chosen. */
+.story .paper h2:focus-visible {
+  outline: none;
+}

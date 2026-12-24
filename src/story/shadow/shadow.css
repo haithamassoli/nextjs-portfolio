@@ -1,0 +1,322 @@
+.s-shadow {
+  --paper: #1a110b;
+  --ink: #f8e3b8;
+  --soft: #d9b985;
+  --line: #f8e3b840;
+  --accent: #f0b04a;
+  --on-accent: #1a110b;
+  --focus: #fff0c8;
+  --scrim: #0c0704b8;
+  --radius: 4px;
+}
+body:has(.s-shadow) {
+  background: #6b3712;
+}
+.s-shadow .dock {
+  inset: 0 0 auto;
+  height: 52px;
+  padding-inline: 16px;
+  justify-content: flex-end;
+}
+.s-shadow .dock-home {
+  margin-inline-end: auto;
+}
+.s-shadow .dock :is(a, button):hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.shade {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+}
+.shade > canvas,
+.shade-flat,
+.shade-flat svg,
+.lamp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.shade > canvas {
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.shade[data-mode="live"] > canvas {
+  opacity: 1;
+}
+/* The still picture, for a browser without WebGL: beside the words, or above them. */
+.shade .shade-flat {
+  inset-inline-start: 380px;
+  width: auto;
+}
+.shade-flat svg {
+  overflow: visible;
+}
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .shade .shade-flat {
+    inset: 56px 0 auto;
+    height: calc(45dvh - 56px);
+  }
+}
+.lamp {
+  touch-action: none;
+}
+[data-mode="live"] .lamp {
+  cursor: none;
+}
+.lamp:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -8px;
+}
+/* The printed hem the cloth hangs from. */
+.valance {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 74px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='74' height='74'%3E%3Cpath d='M0 0H74V52Q74 74 37 74T0 52Z' fill='%234f1419'/%3E%3Cpath d='M4 52H70Q69 70 37 70T4 52Z' fill='%23233f6b'/%3E%3Cpath d='M0 52H74' stroke='%23e0a441' stroke-width='1.6'/%3E%3Cpath d='m37 54 7 7-7 7-7-7Z' fill='%23f3dba6'/%3E%3Ccircle cx='17' cy='59' r='2.4' fill='%23e0a441'/%3E%3Ccircle cx='57' cy='59' r='2.4' fill='%23e0a441'/%3E%3C/svg%3E") 50% 0 / 74px 74px repeat-x;
+  filter: drop-shadow(0 6px 10px #0006);
+}
+.plaque {
+  position: absolute;
+  inset-block: 104px 34px;
+  inset-inline-start: 34px;
+  width: 384px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: fit-content;
+  max-height: calc(100dvh - 138px);
+  margin-block: auto;
+  padding: 40px 36px 26px;
+  color: var(--ink);
+  user-select: text;
+  /* Dark hide with a punched edge: the lamp shines through the holes. */
+  background:
+    radial-gradient(circle, #ffd486 0 2px, #f0a73a55 2.6px, #0000 5px) 0 4px / 16px 16px round no-repeat,
+    radial-gradient(circle, #ffd486 0 2px, #f0a73a55 2.6px, #0000 5px) 0 calc(100% - 4px) / 16px 16px round no-repeat,
+    radial-gradient(circle, #ffd486 0 2px, #f0a73a55 2.6px, #0000 5px) 4px 0 / 16px 16px no-repeat round,
+    radial-gradient(circle, #ffd486 0 2px, #f0a73a55 2.6px, #0000 5px) calc(100% - 4px) 0 / 16px 16px no-repeat round,
+    var(--paper);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #000, 0 14px 40px #1a0a02a0;
+}
+.plaque-live {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block-end: 16px;
+  mask-image: linear-gradient(#000 calc(100% - 20px), #0000);
+}
+.plaque-in {
+  animation: plaque-in 0.7s 0.15s both;
+}
+@keyframes plaque-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+.plaque-in > * + * {
+  margin-top: 12px !important;
+}
+.plaque h1,
+.plaque h2 {
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.12;
+  color: #ffdc94;
+}
+.plaque h1 {
+  font-size: 46px;
+}
+[data-lang="ar"] .plaque :is(h1, h2) {
+  line-height: 1.4;
+}
+.act-no,
+.act-hint {
+  color: var(--soft);
+  font-size: 15px;
+}
+@media (hover: hover) {
+  .for-touch {
+    display: none;
+  }
+}
+@media not (hover: hover) {
+  .for-mouse {
+    display: none;
+  }
+}
+.plaque-hands {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.story .act-go {
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.story .act-go:hover {
+  background: #ffcb74;
+}
+.story .act-step {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.story .act-step:hover {
+  border-color: var(--ink);
+}
+.plaque-hands svg,
+.flame svg {
+  width: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plaque-hands .back {
+  rotate: 180deg;
+}
+[dir="rtl"] .act-step svg {
+  scale: -1 1;
+}
+.flame {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 0 104px;
+  min-height: 44px;
+  color: var(--accent);
+}
+.flame input {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.acts {
+  display: flex;
+  justify-content: space-between;
+  margin: 18px -8px 0;
+}
+.story .acts button {
+  flex: 1;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.acts svg {
+  width: 13px;
+  overflow: visible;
+}
+.acts path {
+  fill: #7a5836;
+  transition: fill 0.2s;
+}
+.acts button:hover path {
+  fill: #f8e3b8;
+}
+.acts [aria-current] svg {
+  width: 20px;
+}
+.acts [aria-current] path {
+  fill: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .if-motion {
+    display: none;
+  }
+}
+@media (max-height: 720px) {
+  .plaque {
+    inset-block: 84px 14px;
+    max-height: calc(100dvh - 98px);
+    padding: 24px 28px 12px;
+  }
+  .plaque h1,
+  .plaque h2 {
+    font-size: 30px;
+  }
+  .plaque-in {
+    font-size: 16px;
+  }
+  .acts {
+    margin-top: 6px;
+  }
+}
+/* A phone on its side. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .valance {
+    height: 50px;
+    background-size: 50px 50px;
+    background-position-y: 2px;
+  }
+  .plaque {
+    inset-block: 56px 4px;
+    inset-inline-start: max(8px, env(safe-area-inset-left));
+    width: 42vw;
+    max-height: calc(100dvh - 60px);
+    padding: 16px 22px 6px;
+  }
+  .plaque h1,
+  .plaque h2 {
+    font-size: 25px;
+  }
+  .plaque-hands {
+    margin-top: 0;
+  }
+  .acts {
+    margin-top: 0;
+  }
+  .shade .shade-flat {
+    inset-inline-start: 44vw;
+  }
+}
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .s-shadow .dock {
+    height: 48px;
+    padding-inline: 6px;
+  }
+  .valance {
+    height: 62px;
+    background-size: 62px 62px;
+  }
+  .plaque {
+    inset: auto 0 0;
+    width: auto;
+    margin: 0;
+    max-height: 55dvh;
+    padding: 24px 24px max(10px, env(safe-area-inset-bottom));
+    border-radius: 0;
+    background:
+      radial-gradient(circle, #ffd486 0 2.3px, #f0a73a55 2.7px, #0000 5px) 0 0 / 16px 14px repeat-x,
+      var(--paper);
+  }
+  .plaque h1,
+  .plaque h2 {
+    font-size: 31px;
+  }
+  .plaque-hands {
+    margin-top: 6px;
+  }
+  .acts {
+    margin-top: 8px;
+  }
+}

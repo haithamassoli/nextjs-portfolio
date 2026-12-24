@@ -17,6 +17,10 @@ npm run dev
 
 Open [http://localhost:3000/en](http://localhost:3000/en). For a production build, run `npm run build` followed by `npm run start`.
 
+## The six stories
+
+[`/en/story`](https://assoli.site/en/story) tells the same life in six different ways: a copper wire, a pop-up book, a shadow play, an engineer's notebook, a teardown and a box of questions. They live in [`src/story`](src/story), share their words and projects with the rest of the site, and are kept out of search engines until one of them is chosen. The two that use rendered models are built with Blender by [`scripts/teardown.py`](scripts/teardown.py) and [`scripts/box.py`](scripts/box.py).
+
 ## Update the content
 
 - Edit the bio and experience in [`src/content/profile.ts`](src/content/profile.ts).
