@@ -48,16 +48,24 @@ type Part = {
   spin: number;
   /** When it leaves, as a share of the whole pull. */
   from: number;
-  centre: Vector3;
+  /** Points on it, seen from its own origin: its middle, then its surface. */
+  spots: Vector3[];
+  /** How far from the axis it reaches and between which heights: at home, then outside. */
+  reach: [number, number];
+  low: [number, number];
+  high: [number, number];
   gone: boolean;
   hop: number;
   hopping: number;
 };
-type Built = { index: number; root: Group; parts: Part[]; radius: number; low: number; high: number; tall: number; shift: number; led?: MeshStandardMaterial };
-export type Pin = { side: 1 | -1; dot: HTMLElement; line: SVGPathElement };
+type Built = { index: number; root: Group; parts: Part[]; radius: number; wide: number; low: number; high: number; shift: number; led?: { node: Object3D; paint: MeshStandardMaterial } };
+/** What a row's number points at now: a part, and a point of it that can be seen. */
+type Aim = { part: Part; spot: Vector3 } | undefined;
+export const named = (row: string, part: string) => (row.endsWith("*") ? part.startsWith(row.slice(0, -1)) : row === part);
 
 export type BenchOptions = {
   canvas: HTMLCanvasElement;
+  stage: Element;
   reduced: boolean;
   rtl: boolean;
   text: FaceText;
@@ -96,7 +104,11 @@ export class Bench {
   private want = 0;
   private yaw = -0.5;
   private yawGoal = -0.5;
-  private view = { r: 0, low: 0, high: 0 };
+  private view = { r: 0, high: 0, dist: 0 };
+  private place = { x: 0, y: 0, w: 1, h: 1 };
+  private aims: Aim[] = [];
+  private turnOf = 0;
+  private unseen = 0;
   private touched = false;
   private opensAt = Infinity;
   private whole = false;
@@ -127,10 +139,10 @@ export class Bench {
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.03;
     this.mat = this.cuttingMat();
-    this.lamp.position.set(3.4, 3.4, -0.6);
     this.scene.add(sun, sun.target, this.mat, this.lamp);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(o.canvas);
+    this.ro.observe(o.stage);
     document.addEventListener("visibilitychange", this.wake);
   }
 
@@ -205,7 +217,7 @@ export class Bench {
     const files = await Promise.all(thing.models.map((m) => this.file(m)));
     const root = new Group();
     const parts: Part[] = [];
-    let led: MeshStandardMaterial | undefined;
+    let led: Built["led"];
     files.forEach((f, k) => {
       const copy = f.clone();
       const place = new Vector3();
@@ -223,7 +235,6 @@ export class Bench {
         const out = new Vector3(...((node.userData.ex ?? [0, 0, 0]) as [number, number, number]));
         // The whole desk opens only a little, or the things would run into each other.
         if (many) out.multiplyScalar(0.62);
-        const box = new Box3().setFromObject(node);
         const share = clamp(out.length() / (many ? 0.62 : 1) / far);
         parts.push({
           name: many ? thing.models[k] : node.name,
@@ -233,13 +244,16 @@ export class Bench {
           out,
           spin: node.userData.spin ?? 0,
           from: clamp((1 - share) * OVERLAP + (node.userData.late ?? 0) * 0.3 + (many ? (k % 5) * 0.03 : 0), 0, OVERLAP + 0.1),
-          centre: box.getCenter(new Vector3()).sub(node.getWorldPosition(new Vector3())),
+          spots: [],
+          reach: [0, 0],
+          low: [0, 0],
+          high: [0, 0],
           gone: false,
           hop: 0,
           hopping: 0,
         });
         node.traverse((n) => {
-          if (n instanceof Mesh && (n.material as Material).name === "led") led = n.material as MeshStandardMaterial;
+          if (n instanceof Mesh && (n.material as Material).name === "led") led = { node: n, paint: n.material as MeshStandardMaterial };
         });
       }
     });
@@ -249,21 +263,38 @@ export class Bench {
     const mid = shut.getCenter(new Vector3());
     root.children.forEach((c) => c.position.add(new Vector3(-mid.x, 0, -mid.z)));
     root.updateMatrixWorld(true);
-    let radius = 0;
-    let tall = 0;
-    let wide = 0;
+    let [radius, wide, high] = [0, 0, 0];
     const box = new Box3();
     const size = new Vector3();
+    const turned = new Quaternion();
     for (const p of parts) {
-      box.setFromObject(p.node);
-      box.getSize(size);
-      const c = box.getCenter(new Vector3());
-      const reach = (v: Vector3) => Math.hypot(v.x, v.z) + Math.min(size.x, size.z) / 2;
-      radius = Math.max(radius, ...[box.min, box.max].map((v) => Math.hypot(v.x, v.z)));
-      wide = Math.max(wide, reach(c.add(p.out)));
-      tall = Math.max(tall, box.max.y + p.out.y);
+      box.setFromObject(p.node).getSize(size);
+      const here = box.getCenter(new Vector3());
+      const there = here.clone().add(p.out.clone().applyQuaternion(p.node.parent!.getWorldQuaternion(turned)).multiplyScalar(p.node.parent!.scale.x));
+      const half = Math.hypot(size.x, size.z) / 2;
+      const corner = Math.max(...[box.min.x, box.max.x].flatMap((x) => [box.min.z, box.max.z].map((z) => Math.hypot(x, z))));
+      p.reach = [corner, Math.hypot(there.x, there.z) + half];
+      p.low = [box.min.y, there.y - size.y / 2];
+      p.high = [box.max.y, there.y + size.y / 2];
+      p.spots = [here, ...this.surface(p.node)].map((v) => p.node.worldToLocal(v.clone()));
+      radius = Math.max(radius, p.reach[0]);
+      wide = Math.max(wide, p.reach[1]);
+      high = Math.max(high, p.high[1]);
     }
-    return { index: i, root, parts, radius, low: shut.max.y, high: Math.max(tall, shut.max.y), tall: Math.max(wide, radius), shift: 0, led };
+    return { index: i, root, parts, radius, wide: Math.max(wide, radius), low: shut.max.y, high: Math.max(high, shut.max.y), shift: 0, led };
+  }
+
+  /** A few points spread over a part, for a line to end on. */
+  private surface(node: Object3D) {
+    const found: Vector3[] = [];
+    node.traverse((n) => {
+      if (!(n instanceof Mesh)) return;
+      const at = n.geometry.getAttribute("position");
+      const step = Math.max(1, Math.floor(at.count / 14));
+      for (let i = Math.floor(step / 2); i < at.count; i += step) found.push(new Vector3().fromBufferAttribute(at, i).applyMatrix4(n.matrixWorld));
+    });
+    // The higher ones first: they are the likeliest to be seen.
+    return found.sort((a, b) => b.y - a.y).slice(0, 24);
   }
 
   private asked = 0;
@@ -286,20 +317,21 @@ export class Bench {
     this.scene.add(built.root);
     this.touched = false;
     this.whole = false;
-    if (this.led) this.led.emissiveIntensity = 0;
-    this.led = built.led;
+    if (this.led) this.led.paint.emissiveIntensity = 0;
+    this.led = thing.reverse ? built.led : undefined;
+    this.aims = [];
     this.lamp.intensity = 0;
     this.apart = thing.reverse ? 1 : 0;
     this.want = this.apart;
-    built.parts.forEach((p) => (p.gone = !!thing.reverse));
     this.yawGoal = thing.models.length > 1 ? -0.35 : -0.5;
     if (this.o.reduced) {
       this.apart = this.want = thing.reverse ? 0 : 0.8;
       this.yaw = this.yawGoal;
     }
+    built.parts.forEach((p) => (p.gone = this.apart > 0.5));
     // It shows by itself that it opens; from then on it is the visitor's. The last pen closes.
     this.opensAt = this.o.reduced ? Infinity : this.clock + (first ? 0.9 : 1.15);
-    if (first) Object.assign(this.view, { r: built.radius, low: 0, high: built.low });
+    if (first) Object.assign(this.view, { r: built.radius, high: built.low });
     this.o.onApart(this.want);
     this.o.onWhole(false);
     if (!first) this.o.play("slide");
@@ -307,7 +339,7 @@ export class Bench {
     for (const m of THINGS[i + 1]?.models ?? []) if (THINGS[i + 1].models.length === 1) void this.file(m).catch(() => {});
   }
   private enter = 1;
-  private led?: MeshStandardMaterial;
+  private led?: Built["led"];
 
   /** 0 is in one piece, 1 is all over the desk. */
   set(x: number) {
@@ -327,7 +359,7 @@ export class Bench {
   /** Lift the parts called this. */
   nudge(name: string) {
     if (this.o.reduced) return;
-    for (const p of this.now?.parts ?? []) if (p.name === name) p.hopping = Math.max(p.hopping, 9);
+    for (const p of this.now?.parts ?? []) if (named(name, p.name)) p.hopping = Math.max(p.hopping, 9);
     this.wake();
   }
   /** Flick the part under a point of the window. */
@@ -350,6 +382,9 @@ export class Bench {
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    // Measured here and not in every frame, where it would force a layout.
+    this.place = this.o.room();
+    this.view.dist = 0;
     this.wake();
   }
 
@@ -404,7 +439,7 @@ export class Bench {
         p.node.position.y += Math.max(0, p.hop);
       }
       let turn = p.spin * (1 - t) * 1.6;
-      if (p.name === "stuck" && a > 0.3) {
+      if (p.name === "stuck" && a > 0.3 && !jump) {
         // Three tries, and it does not give.
         this.tried += dt;
         if (this.tried < 2.4) {
@@ -437,19 +472,20 @@ export class Bench {
       if (whole && thing.chapter === "contact") this.nudge("button");
     }
     if (this.led) {
-      const on = whole ? 1 : 0;
-      const glow = step(this.led.emissiveIntensity, on * 3.4, 12);
-      this.led.emissive.set("#ff8a1c");
-      this.led.color.set("#ff9a1a");
-      this.led.emissiveIntensity = glow;
+      const { node, paint } = this.led;
+      const glow = step(paint.emissiveIntensity, whole ? 3.4 : 0, 12);
+      paint.emissive.set("#ff8a1c");
+      paint.color.set("#ff9a1a");
+      paint.emissiveIntensity = glow;
       this.lamp.intensity = glow * 26;
+      node.getWorldPosition(this.lamp.position).y += 1;
     }
 
-    // Frame it: a cylinder that holds the thing however it is turned.
     const open = smooth(clamp(a * 1.1));
-    const goal = { r: now.radius + (now.tall - now.radius) * open, high: now.low + (now.high - now.low) * open };
-    this.view.r = step(this.view.r, goal.r, 6);
-    this.view.high = step(this.view.high, goal.high, 6);
+    this.view.r = step(this.view.r, now.radius + (now.wide - now.radius) * open, 6);
+    this.view.high = step(this.view.high, now.low + (now.high - now.low) * open, 6);
+    const fit = this.distance(now, open);
+    this.view.dist = this.view.dist ? step(this.view.dist, fit, 7) : fit;
     this.look();
     now.root.position.x = (1 - this.enter) * now.shift * this.reach;
     now.root.rotation.y = this.yaw * this.enter;
@@ -461,21 +497,42 @@ export class Bench {
       }
     }
     this.renderer.render(this.scene, this.camera);
-    this.pin(a);
-    if (moving) this.raf = requestAnimationFrame(this.frame);
+    // One number a frame looks again at what it points to; all of them have their turn before it rests.
+    if (moving) this.unseen = THINGS[now.index].rows.length;
+    if (this.unseen > 0) {
+      this.unseen--;
+      this.aim(this.turnOf++ % Math.max(1, THINGS[now.index].rows.length));
+    }
+    this.pin();
+    if (moving || this.unseen > 0) this.raf = requestAnimationFrame(this.frame);
     else this.last = 0;
   };
   private tried = 0;
   private tries = 0;
   private reach = 40;
 
+  /** How far the camera has to be for every part to stay in its room, however the thing is turned. */
+  private distance({ parts }: Built, open: number) {
+    const { clientHeight: H } = this.o.canvas;
+    const t = Math.tan((FOV * Math.PI) / 360);
+    const [tx, ty] = [(t * this.place.w) / H, (t * this.place.h) / H];
+    const [cos, sin] = [Math.cos(TILT), Math.sin(TILT)];
+    const middle = this.view.high / 2;
+    const mix = ([a, b]: [number, number]) => a + (b - a) * open;
+    let far = 8;
+    for (const p of parts) {
+      const [r, low, high] = [mix(p.reach), mix(p.low) - middle, mix(p.high) - middle];
+      far = Math.max(far, r / tx + r * 0.45 * cos + high * sin, (high * cos + r * sin) / ty - r * cos + high * sin, (-low * cos + r * sin) / ty + r * cos + low * sin);
+    }
+    return far * 1.03;
+  }
+
   private look() {
     const { camera, view, sun, mat } = this;
     const { clientWidth: W, clientHeight: H } = this.o.canvas;
-    const room = this.o.room();
+    const room = this.place;
     const t = Math.tan((FOV * Math.PI) / 360);
-    const tall = (view.high / 2) * Math.cos(TILT) + view.r * Math.sin(TILT);
-    const dist = Math.max((tall * H) / (t * room.h), (view.r * H) / (t * room.w)) * 1.04 + view.r * 0.75;
+    const { dist } = view;
     const y = view.high / 2;
     camera.position.set(0, y + Math.sin(TILT) * dist, Math.cos(TILT) * dist);
     camera.lookAt(0, y, 0);
@@ -495,19 +552,19 @@ export class Bench {
   }
 
   /** Numbers beside the thing, each with a line to its part, as on a drawing. */
-  private pin(apart: number) {
+  private pin() {
     const { now, o, camera } = this;
     if (!now) return;
     const { clientWidth: W, clientHeight: H } = o.canvas;
     const rows = THINGS[now.index].rows;
-    const room = o.room();
+    const room = this.place;
     const small = room.w < 560;
-    const show = this.enter > 0.9 ? 1 : 0;
+    const show = this.enter > 0.9;
     const spots = o.pins().map((pin, i) => {
-      const part = now.parts.filter((p) => p.name === rows[i]?.part)[0];
-      if (!part) return { ...pin, x: 0, y: 0, px: 0, py: 0, left: false, ok: false };
-      part.node.getWorldPosition(at).add(off.copy(part.centre).applyAxisAngle(Y, now.root.rotation.y)).project(camera);
-      return { ...pin, px: ((at.x + 1) / 2) * W, py: ((1 - at.y) / 2) * H, x: 0, y: 0, left: at.x < 0, ok: true };
+      const aim = this.aims[i];
+      if (!aim) return { ...pin, x: 0, y: 0, px: 0, py: 0, left: false, ok: false };
+      aim.part.node.localToWorld(at.copy(aim.spot)).project(camera);
+      return { ...pin, px: ((at.x + 1) / 2) * W, py: ((1 - at.y) / 2) * H, x: 0, y: 0, left: at.x < 0, ok: i < rows.length };
     });
     const middle = room.x + room.w / 2;
     // Half on each side, sorted by where the parts are.
@@ -523,7 +580,7 @@ export class Bench {
       }
     }
     for (const s of spots) {
-      const vis = s.ok && show && apart > -1 ? "1" : "0";
+      const vis = s.ok && show ? "1" : "0";
       s.dot.style.opacity = s.line.style.opacity = vis;
       if (!s.ok) continue;
       s.dot.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
@@ -531,6 +588,38 @@ export class Bench {
       s.line.setAttribute("d", `M${s.x.toFixed(1)} ${s.y.toFixed(1)}L${kx.toFixed(1)} ${s.y.toFixed(1)}L${s.px.toFixed(1)} ${s.py.toFixed(1)}`);
     }
   }
+  /** Find a point of the row's part that nothing covers. If there is none, the number waits. */
+  private aim(i: number) {
+    const { now, camera } = this;
+    const row = now && THINGS[now.index].rows[i];
+    if (!row) return;
+    const seen = (part: Part, spot: Vector3) => {
+      part.node.localToWorld(at.copy(spot));
+      ray.set(camera.position, off.copy(at).sub(camera.position).normalize());
+      const far = at.distanceTo(camera.position);
+      for (const hit of ray.intersectObject(now.root, true)) {
+        let n: Object3D | null = hit.object;
+        while (n && n.parent && !now.parts.some((p) => p.node === n)) n = n.parent;
+        const over = now.parts.find((p) => p.node === n);
+        // A label belongs to what it is stuck on, and glass hides nothing.
+        if (over && (over === part || over.name === `${part.name}face`)) return true;
+        const paint = (hit.object as Mesh).material as Material;
+        if (hit.distance < far - 0.05 && !(paint.transparent && paint.opacity < 0.5)) return false;
+      }
+      return true;
+    };
+    const old = this.aims[i];
+    if (old && now.parts.includes(old.part) && seen(old.part, old.spot)) return;
+    const choice = now.parts.filter((p) => named(row.part, p.name));
+    // Of several alike, the one nearest to the eye.
+    if (choice.length > 1) choice.sort((p, q) => p.node.getWorldPosition(at).distanceTo(camera.position) - q.node.getWorldPosition(off).distanceTo(camera.position));
+    for (const part of choice.slice(0, 3)) {
+      const spot = part.spots.find((v) => seen(part, v));
+      if (spot) return void (this.aims[i] = { part, spot });
+    }
+    this.aims[i] = undefined;
+  }
+
   /** Half the width of the thing on the screen. */
   private span() {
     const { clientHeight: H } = this.o.canvas;
@@ -553,3 +642,4 @@ export class Bench {
 const at = new Vector3();
 const off = new Vector3();
 const spinQ = new Quaternion();
+const ray = new Raycaster();

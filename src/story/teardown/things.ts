@@ -28,7 +28,7 @@ export const THINGS: Thing[] = [
     models: ["pen"],
     name: { en: "A pen", ar: "قلم" },
     rows: [
-      { part: "refill", name: { en: "Refill", ar: "الأنبوب" }, was: { en: "Drag up: the pen comes apart", ar: "اسحب إلى الأعلى فيتفكّك القلم" } },
+      { part: "refill", name: { en: "Refill", ar: "الحشوة" }, was: { en: "Drag up: the pen comes apart", ar: "اسحب إلى الأعلى فيتفكّك القلم" } },
       { part: "barrel", name: { en: "Barrel", ar: "الجسم" }, was: { en: "Drag sideways: it turns", ar: "اسحب جانبًا فيدور" } },
       { part: "button", name: { en: "Button", ar: "الزر" }, was: { en: "Click any part: it jumps", ar: "اضغط أي قطعة فتقفز" } },
     ],
@@ -68,11 +68,11 @@ export const THINGS: Thing[] = [
   {
     chapter: "work",
     models: ["keypad"],
-    name: { en: "Ten keys and a knob", ar: "عشرة أزرار ومقبض" },
+    name: { en: "Ten keys and a knob", ar: "عشرة أزرار وقرص دوّار" },
     rows: [
-      { part: "key4", name: { en: "Ten keys", ar: "عشرة أزرار" }, was: { en: "Ten projects at Orange, in seven months", ar: "عشرة مشاريع في أورنج، في سبعة أشهر" } },
+      { part: "key*", name: { en: "Ten keys", ar: "عشرة أزرار" }, was: { en: "Ten projects at Orange, in seven months", ar: "عشرة مشاريع في أورنج، في سبعة أشهر" } },
       { part: "plate", name: { en: "Plate", ar: "الصفيحة" }, was: { en: "The peers and mentors who held it together", ar: "الزملاء والمشرفون الذين حملوا العمل معي" } },
-      { part: "knob", name: { en: "Knob", ar: "المقبض" }, was: { en: "Repzo: one large dashboard", ar: "Repzo: لوحة تحكم كبيرة واحدة" } },
+      { part: "knob", name: { en: "Knob", ar: "القرص الدوّار" }, was: { en: "Repzo: one large dashboard", ar: "Repzo: لوحة تحكم كبيرة واحدة" } },
     ],
   },
   {
@@ -82,7 +82,7 @@ export const THINGS: Thing[] = [
     rows: [
       { part: "glass", name: { en: "Glass", ar: "الزجاج" }, was: { en: "Grade: Excellent", ar: "التقدير: امتياز" } },
       { part: "paper", name: { en: "Paper", ar: "الورقة" }, was: { en: "BSc in computer science", ar: "بكالوريوس علم الحاسوب" } },
-      { part: "back", name: { en: "Back", ar: "الظهر" }, was: { en: "The studies I had put on hold", ar: "الدراسة التي كنت أجّلتها" } },
+      { part: "back", name: { en: "Back", ar: "اللوح الخلفي" }, was: { en: "The studies I had put on hold", ar: "الدراسة التي كنت أجّلتها" } },
     ],
   },
   {
@@ -91,8 +91,8 @@ export const THINGS: Thing[] = [
     models: ["ball"],
     name: { en: "A football", ar: "كرة قدم" },
     rows: [
-      { part: "hex2", name: { en: "White panels", ar: "القطع البيضاء" }, was: { en: "The app: pitches and players", ar: "التطبيق: ملاعب ولاعبون" } },
-      { part: "pent3", name: { en: "Black panels", ar: "القطع السوداء" }, was: { en: "The design", ar: "التصميم" } },
+      { part: "hex*", name: { en: "White panels", ar: "القطع البيضاء" }, was: { en: "The app: pitches and players", ar: "التطبيق: ملاعب ولاعبون" } },
+      { part: "pent*", name: { en: "Black panels", ar: "القطع السوداء" }, was: { en: "The design", ar: "التصميم" } },
       { part: "bladder", name: { en: "Bladder", ar: "الكيس الداخلي" }, was: { en: "The server: nobody sees it, and it holds the shape", ar: "الخادم: لا يراه أحد، وهو ما يحفظ الشكل" } },
     ],
   },

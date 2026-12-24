@@ -19,7 +19,7 @@ export default function Teardown({ data, fonts }: { data: StoryData; fonts: stri
   );
 }
 
-const picture = (x: Thing) => (x.models.length > 1 ? "keypad" : x.models[0]);
+const picture = (x: Thing) => (x.models.length > 1 ? "desk" : x.models[0]);
 
 function Desk() {
   const { data, rtl, play } = useStory();
@@ -47,6 +47,7 @@ function Desk() {
         if (gone) return;
         made = new Bench({
           canvas: el,
+          stage: stage.current!,
           reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
           rtl,
           text: { font, lang },
@@ -131,6 +132,7 @@ function Desk() {
   return (
     <main className="tear" data-mode={lost ? "flat" : mode}>
       <canvas ref={canvas} aria-hidden />
+      {at > 0 && <h1 className="sr">{data.name}</h1>}
       <svg className="pin-lines" ref={pins} aria-hidden>
         {THINGS[at].rows.map((_, i) => (
           <path key={`${at}-${i}`} />
