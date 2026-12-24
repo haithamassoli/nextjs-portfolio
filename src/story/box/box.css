@@ -538,7 +538,10 @@ body:has(.s-box) {
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .story .slip {
-    --up: calc(35% - var(--fr) * 12%);
+    --up: calc(38% - var(--fr) * 13%);
+  }
+  .slip span {
+    font-size: 10px;
   }
   .s-box .dock {
     height: 46px;

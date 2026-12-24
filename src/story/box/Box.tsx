@@ -62,6 +62,7 @@ function Table() {
   const box = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDialogElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
   const count = useRef(0);
 
   const draw = useCallback(
@@ -74,7 +75,7 @@ function Table() {
     [play, slips],
   );
   // Once all are read, they come round again.
-  const next = slips.find((s) => !seen.includes(s.id)) ?? slips[(slips.findIndex((s) => s.id === drawn?.slip.id) + 1) % slips.length];
+  const following = slips.find((s) => !seen.includes(s.id)) ?? slips[(slips.findIndex((s) => s.id === drawn?.slip.id) + 1) % slips.length];
 
   const ask = (q: string) => {
     const best = closest(q, entries);
@@ -88,20 +89,23 @@ function Table() {
   };
 
   const paper = useRef<{ close: () => void }>(null);
-  const putAway = useCallback(() => {
-    setDrawn((d) => {
-      // Back to where it was taken from.
-      const from = d && box.current?.querySelector<HTMLElement>(`[data-slip="${d.slip.id}"]`);
-      requestAnimationFrame(() => {
-        // Not the field: on a phone that would bring up the keyboard.
-        if (!from?.offsetWidth) return document.querySelector<HTMLElement>(".ask-next")?.focus({ preventScroll: true });
-        // It drops in among the others. A question being typed keeps the focus.
-        if (!calm()) from.animate([{ translate: "0 -6cqw" }, { translate: "0 0" }], { duration: 420, easing: "cubic-bezier(.3,1.5,.5,1)" });
-        if (document.activeElement !== field.current || !field.current?.value) from.focus({ preventScroll: true });
-      });
-      return undefined;
-    });
+  /** The slip that has just come home. */
+  const home = useRef<string>(undefined);
+  const putAway = useCallback((id: string, key: number) => {
+    home.current = id;
+    // Another slip may have been drawn while this one was on its way.
+    setDrawn((d) => (d?.key === key ? undefined : d));
   }, []);
+  // After the slip stands in the box again, or it could not take the focus.
+  useEffect(() => {
+    if (drawn || !home.current) return;
+    const slip = box.current?.querySelector<HTMLElement>(`[data-slip="${home.current}"]`);
+    home.current = undefined;
+    const typing = document.activeElement === field.current && !!field.current?.value;
+    if (slip?.offsetWidth && !calm()) slip.animate([{ translate: "0 -6cqw" }, { translate: "0 0" }], { duration: 420, easing: "cubic-bezier(.3,1.5,.5,1)" });
+    // Not the field: on a phone that would bring up the keyboard.
+    if (!typing) (slip?.offsetWidth ? slip : next.current)?.focus({ preventScroll: true });
+  }, [drawn]);
   useEffect(() => {
     if (!drawn) return;
     const onKey = (e: KeyboardEvent) => {
@@ -116,7 +120,7 @@ function Table() {
       {drawn && <h1 className="sr">{data.name}</h1>}
       <div className="ask-side">
         {drawn ? (
-          <Paper key={drawn.key} ref={paper} slip={drawn.slip} from={drawn.from} slot={() => box.current?.querySelector(`[data-slip="${drawn.slip.id}"]`)?.getBoundingClientRect()} busy={() => document.activeElement === field.current && !!field.current?.value} onGone={putAway}>
+          <Paper key={drawn.key} ref={paper} slip={drawn.slip} from={drawn.from} slot={() => box.current?.querySelector(`[data-slip="${drawn.slip.id}"]`)?.getBoundingClientRect()} busy={() => document.activeElement === field.current && !!field.current?.value} onGone={() => putAway(drawn.slip.id, drawn.key)}>
             {drawn.slip.end === "projects" && (
               <button type="button" className="ask-do" onClick={openIndex}>
                 {w.projects}
@@ -137,7 +141,7 @@ function Table() {
         )}
 
         <div className="ask-hands">
-          <button type="button" className="ask-next" onClick={() => draw(next)}>
+          <button type="button" className="ask-next" ref={next} onClick={() => draw(following)}>
             {seen.length ? w.next : w.first}
           </button>
           {drawn && (
@@ -326,9 +330,9 @@ function Paper({ ref, slip, from, slot, busy, onGone, children }: { ref: React.R
   // Hidden things cannot be focused, so this waits until the page is there.
   // Someone who is already typing the next question is told, and keeps the field.
   const [told, setTold] = useState(false);
-  const latest = useRef({ slot, busy });
+  const latest = useRef({ slot, busy, onGone });
   useEffect(() => {
-    latest.current = { slot, busy };
+    latest.current = { slot, busy, onGone };
   });
   useEffect(() => {
     if (!open) return;
@@ -340,7 +344,7 @@ function Paper({ ref, slip, from, slot, busy, onGone, children }: { ref: React.R
     if (closing.current) return;
     closing.current = true;
     play("slide");
-    if (calm() || !running.current.length) return onGone();
+    if (calm() || !running.current.length) return latest.current.onGone();
     if (open) {
       // The window or the box may have changed since it was opened, so the way home is measured anew.
       const high = whole.current!.offsetHeight;
@@ -356,8 +360,10 @@ function Paper({ ref, slip, from, slot, busy, onGone, children }: { ref: React.R
       r.playbackRate = -1.5;
       r.play();
     });
-    void Promise.all(running.current.map((r) => r.finished)).then(onGone, () => {});
-  }, [onGone, play, open, moves]);
+    void Promise.all(running.current.map((r) => r.finished)).then(() => latest.current.onGone(), () => {});
+  }, [play, open, moves]);
+  // Taken away on its way home, it must not come back to close the next one.
+  useEffect(() => () => running.current.forEach((r) => r.cancel()), []);
   useLayoutEffect(() => {
     if (typeof ref === "function") return void ref({ close });
     if (ref) (ref as React.RefObject<{ close: () => void } | null>).current = { close };

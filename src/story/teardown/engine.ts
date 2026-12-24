@@ -340,7 +340,10 @@ export class Bench {
     const ask = ++this.asked;
     const built = await this.build(i).catch((e) => {
       // So that asking again tries again.
-      if (ask === this.asked) this.index = this.now?.index ?? -1;
+      if (ask === this.asked) {
+        this.index = this.now?.index ?? -1;
+        this.going = Promise.resolve();
+      }
       throw e;
     });
     if (this.disposed || ask !== this.asked) return;
