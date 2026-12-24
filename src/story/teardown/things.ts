@@ -104,7 +104,7 @@ export const THINGS: Thing[] = [
     rows: [
       { part: "display", name: { en: "Screen", ar: "الشاشة" }, was: { en: "Aoun: summaries and past exams", ar: "عون: ملخصات وامتحانات سابقة" } },
       { part: "speaker", name: { en: "Speaker", ar: "السماعة" }, was: { en: "Wens: 39 games for a couple, on one phone", ar: "ونس: 39 لعبة لزوجين على هاتف واحد" } },
-      { part: "board", name: { en: "Circuit", ar: "الدارة" }, was: { en: "PennyWise: 248 merged pull requests", ar: "PennyWise: 248 طلب دمج مقبولًا" } },
+      { part: "board", name: { en: "Circuit", ar: "الدارة" }, was: { en: "PennyWise: 248 merged pull requests", ar: "PennyWise:\u200f 248 طلب دمج مقبولًا" } },
     ],
   },
   {

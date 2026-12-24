@@ -36,6 +36,14 @@ function Desk() {
   const [mode, setMode] = useState<"loading" | "live" | "flat">("loading");
   const { life, lost } = useContextLife(canvas);
 
+  /** A thing that did not arrive is a still picture; the next one may be here again. */
+  const show = useCallback(async (n: number) => {
+    const b = bench.current;
+    if (!b) return;
+    const mode = await b.go(n).then(() => "live" as const, () => "flat" as const);
+    if (b === bench.current && n === now.current) setMode(mode);
+  }, []);
+
   useEffect(() => {
     let gone = false;
     let made: Bench | undefined;
@@ -64,10 +72,8 @@ function Desk() {
           play,
         });
         bench.current = made;
-        await made.go(now.current);
-        if (gone) return;
         if (process.env.NODE_ENV !== "production") Object.assign(window, { __bench: made });
-        setMode("live");
+        await show(now.current);
       })
       .catch(() => !gone && setMode("flat"));
     return () => {
@@ -75,7 +81,7 @@ function Desk() {
       made?.dispose();
       bench.current = null;
     };
-  }, [rtl, lang, play, life]);
+  }, [rtl, lang, play, life, show]);
 
   const next = useRef<HTMLButtonElement>(null);
   const go = useCallback((to: number) => {
@@ -85,8 +91,8 @@ function Desk() {
     if (!n && document.activeElement?.matches(".tear-prev")) next.current?.focus();
     setAt(n);
     setWhole(false);
-    bench.current?.go(n).catch(() => setMode("flat"));
-  }, []);
+    void show(n);
+  }, [show]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -121,7 +127,7 @@ function Desk() {
     if (el) tray.current!.scrollTo({ left: el.offsetLeft - (tray.current!.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
   }, [at]);
 
-  const drag = useRef<{ x: number; y: number; far: number } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; far: number } | null>(null);
   const x = THINGS[at];
   const live = mode === "live" && !lost;
   const chapter = data.chapters.find((c) => c.id === x.chapter)!;
@@ -172,14 +178,14 @@ function Desk() {
         className="bench"
         {...(live ? { role: "group", "aria-label": w.stage, tabIndex: 0 } : {})}
         onPointerDown={(e) => {
-          if (e.button || !live) return;
-          drag.current = { x: e.clientX, y: e.clientY, far: 0 };
+          if (e.button || !live || drag.current) return;
+          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
           const d = drag.current;
           const b = bench.current;
-          if (!d || !b) return;
+          if (!d || !b || d.id !== e.pointerId) return;
           const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
           d.far += Math.abs(dx) + Math.abs(dy);
           Object.assign(d, { x: e.clientX, y: e.clientY });
@@ -189,10 +195,13 @@ function Desk() {
         }}
         onPointerUp={(e) => {
           const d = drag.current;
+          if (d?.id !== e.pointerId) return;
           drag.current = null;
-          if (d && d.far < 6) bench.current?.flick(e.clientX, e.clientY);
+          if (d.far < 6) bench.current?.flick(e.clientX, e.clientY);
         }}
-        onPointerCancel={() => (drag.current = null)}
+        onPointerCancel={(e) => {
+          if (drag.current?.id === e.pointerId) drag.current = null;
+        }}
         onKeyDown={(e) => {
           const b = bench.current;
           if (!b) return;
@@ -218,7 +227,7 @@ function Desk() {
         {live && (
           <label className="pull">
             <span>{w.apart}</span>
-            <input type="range" min={0} max={1} step={0.01} value={apart} onChange={(e) => bench.current?.set(Number(e.target.value))} />
+            <input type="range" min={0} max={1} step={0.01} value={apart} aria-valuetext={`${Math.round(apart * 100)}%`} onChange={(e) => bench.current?.set(Number(e.target.value))} />
           </label>
         )}
         <nav className="tray" aria-label={w.things} ref={tray}>

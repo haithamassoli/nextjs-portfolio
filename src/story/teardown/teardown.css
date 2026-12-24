@@ -80,7 +80,7 @@ body:has(.s-teardown) {
 .tear-in > * + * {
   margin-top: 16px !important;
 }
-.tear-when {
+.tear .tear-when {
   width: fit-content;
   padding: 1px 12px;
   background: var(--accent);

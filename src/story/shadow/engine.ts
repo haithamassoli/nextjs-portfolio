@@ -179,8 +179,14 @@ export class Stage {
     }
   }
   private wanted = -1;
+  /** The lamp was left there by the keyboard. */
+  private placed = false;
   go(i: number) {
     this.wanted = i;
+    if (this.placed) {
+      this.placed = false;
+      this.touched = -99;
+    }
     void this.show(i);
     this.wake();
   }
@@ -194,6 +200,7 @@ export class Stage {
   carry(x: number, y: number) {
     this.lamp.tx = (x - this.view.x) / this.view.s;
     this.lamp.ty = (y - this.view.y) / this.view.s;
+    this.placed = false;
     this.touched = Infinity;
     this.wake();
   }
@@ -204,7 +211,8 @@ export class Stage {
   nudge(dx: number, dy: number) {
     this.lamp.tx = Math.min(80, Math.max(-80, this.lamp.tx + dx));
     this.lamp.ty = Math.min(44, Math.max(-48, this.lamp.ty + dy));
-    // Placed with the keyboard, it stays until a hand takes it again.
+    // Placed with the keyboard, it stays until a hand takes it again or the act ends.
+    this.placed = true;
     this.touched = Infinity;
     this.wake();
   }

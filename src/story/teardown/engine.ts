@@ -21,8 +21,8 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
+  type WebGLRenderTarget,
   type Material,
-  type Texture,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -57,6 +57,8 @@ type Part = {
   gone: boolean;
   hop: number;
   hopping: number;
+  /** Leans on the screw that will not come out. */
+  held: boolean;
 };
 type Built = { index: number; root: Group; parts: Part[]; radius: number; wide: number; low: number; high: number; shift: number; led?: { node: Object3D; paint: MeshStandardMaterial } };
 /** What a row's number points at now: a part, and a point of it that can be seen. */
@@ -82,7 +84,17 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 const Y = new Vector3(0, 1, 0);
 const TILT = 0.56;
 const FOV = 24;
+/** Seconds spent on the screw that will not turn. */
+const TRIES = 2.6;
 const OVERLAP = 0.42;
+/** The laptop's fourth screw stays in, so all above it can only lift from the far corner. */
+const STUCK = new Vector3(4.9, 0.55, -3.1);
+const HELD = ["deck", "keys", "pad", "hinge", "lid", "panel", "screen", "bezel"];
+const HINGE = new Vector3(-3.1, 0, -4.9).normalize();
+const LEAN = 0.42;
+const RISE = 5.4;
+/** What is under it can only slide out through the open side. */
+const SLIDE: Record<string, [number, number, number]> = { battery: [-1.6, 0.7, 5], fan: [3.4, 0.9, 6.2], board: [0, 0.1, 0] };
 
 export class Bench {
   private readonly renderer: WebGLRenderer;
@@ -92,7 +104,7 @@ export class Bench {
   private readonly sun = new DirectionalLight("#fff4e2", 2.6);
   private readonly lamp = new PointLight("#ffa42e", 0, 30, 1.6);
   private readonly mat: Mesh<PlaneGeometry, MeshStandardMaterial>;
-  private readonly env: Texture;
+  private readonly env: WebGLRenderTarget;
   private readonly files = new Map<Model, Promise<Group>>();
   private readonly owned = new Set<{ dispose: () => void }>();
   private readonly ro: ResizeObserver;
@@ -127,10 +139,10 @@ export class Bench {
     this.pace = pacer(r);
     const pm = new PMREMGenerator(r);
     const room = new RoomEnvironment();
-    this.env = pm.fromScene(room, 0.05).texture;
+    this.env = pm.fromScene(room, 0.05);
     room.dispose();
     pm.dispose();
-    this.scene.environment = this.env;
+    this.scene.environment = this.env.texture;
     this.scene.environmentIntensity = 0.48;
     const { sun } = this;
     sun.castShadow = true;
@@ -215,11 +227,20 @@ export class Bench {
     const thing = THINGS[i];
     const many = thing.models.length > 1;
     const files = await Promise.all(thing.models.map((m) => this.file(m)));
+    // The screw that would not turn is still on the mat when the next thing is built.
+    const kept = thing.models[0] === "board" && !many ? (await this.file("laptop").catch(() => undefined))?.getObjectByName("stuck")?.clone() : undefined;
     const root = new Group();
     const parts: Part[] = [];
     let led: Built["led"];
     files.forEach((f, k) => {
       const copy = f.clone();
+      if (kept) {
+        kept.name = "kept";
+        kept.position.set(2.9, 0.24, 4.3);
+        kept.rotation.set(0.3, 0.7, Math.PI / 2, "YXZ");
+        kept.userData = {};
+        copy.add(kept);
+      }
       const place = new Vector3();
       if (many) {
         const s = 0.8;
@@ -233,6 +254,10 @@ export class Bench {
       const far = Math.max(...copy.children.map((n) => new Vector3(...((n.userData.ex ?? [0, 0, 0]) as [number, number, number])).length()), 1);
       for (const node of copy.children) {
         const out = new Vector3(...((node.userData.ex ?? [0, 0, 0]) as [number, number, number]));
+        const laptop = !many && thing.models[0] === "laptop";
+        const held = laptop && HELD.includes(node.name);
+        if (laptop && SLIDE[node.name]) out.set(...SLIDE[node.name]);
+        if (held) out.y = Math.max(0, out.y - RISE);
         // The whole desk opens only a little, or the things would run into each other.
         if (many) out.multiplyScalar(0.62);
         const share = clamp(out.length() / (many ? 0.62 : 1) / far);
@@ -251,6 +276,7 @@ export class Bench {
           gone: false,
           hop: 0,
           hopping: 0,
+          held,
         });
         node.traverse((n) => {
           if (n instanceof Mesh && (n.material as Material).name === "led") led = { node: n, paint: n.material as MeshStandardMaterial };
@@ -267,10 +293,12 @@ export class Bench {
     const box = new Box3();
     const size = new Vector3();
     const turned = new Quaternion();
+    const mid0 = STUCK.clone().sub(new Vector3(mid.x, 0, mid.z));
     for (const p of parts) {
       box.setFromObject(p.node).getSize(size);
       const here = box.getCenter(new Vector3());
-      const there = here.clone().add(p.out.clone().applyQuaternion(p.node.parent!.getWorldQuaternion(turned)).multiplyScalar(p.node.parent!.scale.x));
+      const leant = (v: Vector3) => (p.held ? v.sub(mid0).applyAxisAngle(HINGE, LEAN).add(mid0) : v);
+      const there = leant(here.clone().add(p.out.clone().applyQuaternion(p.node.parent!.getWorldQuaternion(turned)).multiplyScalar(p.node.parent!.scale.x)));
       const half = Math.hypot(size.x, size.z) / 2;
       const corner = Math.max(...[box.min.x, box.max.x].flatMap((x) => [box.min.z, box.max.z].map((z) => Math.hypot(x, z))));
       p.reach = [corner, Math.hypot(there.x, there.z) + half];
@@ -298,12 +326,23 @@ export class Bench {
   }
 
   private asked = 0;
-  async go(i: number) {
-    if (i === this.index) return;
+  private going = Promise.resolve();
+  go(i: number) {
+    return i === this.index ? this.going : (this.going = this.bring(i));
+  }
+  /** The thing on the desk is not the one asked for yet. */
+  private get late() {
+    return this.now?.index !== this.index;
+  }
+  private async bring(i: number) {
     const forward = i > this.index;
     this.index = i;
     const ask = ++this.asked;
-    const built = await this.build(i);
+    const built = await this.build(i).catch((e) => {
+      // So that asking again tries again.
+      if (ask === this.asked) this.index = this.now?.index ?? -1;
+      throw e;
+    });
     if (this.disposed || ask !== this.asked) return;
     const thing = THINGS[i];
     if (this.leaving) this.scene.remove(this.leaving.root);
@@ -343,6 +382,7 @@ export class Bench {
 
   /** 0 is in one piece, 1 is all over the desk. */
   set(x: number) {
+    if (this.late) return;
     this.want = clamp(x);
     this.touched = true;
     this.o.onApart(this.want);
@@ -410,7 +450,7 @@ export class Bench {
       this.opensAt = Infinity;
       if (!this.touched) {
         this.want = thing.chapter === "contact" ? 0 : thing.reverse ? 1 : thing.chapter === "open" ? 0.75 : 0.85;
-        o.onApart(this.want);
+        if (!this.late) o.onApart(this.want);
       }
     }
     const ease = (k: number) => (jump ? 1 : 1 - Math.exp(-dt * k));
@@ -427,6 +467,21 @@ export class Bench {
 
     const a = this.apart;
     let left = 0;
+    // Three tries at the last screw, and it does not give.
+    const stuck = now.parts.find((p) => p.name === "stuck" && THINGS[now.index].models.length === 1);
+    let tug = 0;
+    if (a < 0.3) this.tried = this.tries = 0;
+    if (stuck && !jump && this.tried < TRIES && (this.tried || a > 0.62)) {
+      this.tried += dt;
+      moving = true;
+      tug = Math.max(0, Math.sin((this.tried / TRIES) * Math.PI * 6));
+      if (this.tried < TRIES && Math.floor((this.tried / TRIES) * 3) >= this.tries) {
+        this.tries++;
+        o.play("bend");
+      }
+    }
+    this.lean = step(this.lean, stuck && this.tried > 0 && this.tried < TRIES && !jump ? 1 : 0, 4);
+    tilt.setFromAxisAngle(HINGE, LEAN * smooth(clamp((a - 0.2) / 0.7)) + tug * 0.07);
     now.parts.forEach((p, i) => {
       const t = smooth(clamp((a - p.from) / (1 - OVERLAP - 0.1 + 0.1 * (1 - p.from))));
       p.node.position.copy(p.home).addScaledVector(p.out, t);
@@ -439,19 +494,12 @@ export class Bench {
         p.node.position.y += Math.max(0, p.hop);
       }
       let turn = p.spin * (1 - t) * 1.6;
-      if (p.name === "stuck" && a > 0.3 && !jump) {
-        // Three tries, and it does not give.
-        this.tried += dt;
-        if (this.tried < 2.4) {
-          moving = true;
-          turn += Math.max(0, Math.sin(this.tried * 8)) * 0.16;
-          if (Math.floor(this.tried * 1.273) > this.tries) {
-            this.tries++;
-            o.play("bend");
-          }
-        }
-      }
+      if (p === stuck) turn += tug * 0.22;
       p.node.quaternion.copy(p.turn);
+      if (p.held) {
+        p.node.position.sub(STUCK).applyQuaternion(tilt).add(STUCK);
+        p.node.quaternion.premultiply(tilt);
+      }
       if (turn) p.node.quaternion.multiply(spinQ.setFromAxisAngle(Y, turn));
       const gone = t > 0.04;
       if (gone !== p.gone) {
@@ -459,13 +507,12 @@ export class Bench {
         left = p.out.lengthSq() > 0.2 ? i + 1 : left;
       }
     });
-    if (now.parts[0] && a < 0.3) this.tried = this.tries = 0;
     if (left) o.play(left % 3 ? "tap" : "snap");
 
     const whole = a < 0.012 && this.want === 0;
     if (whole !== this.whole) {
       this.whole = whole;
-      if (thing.reverse) {
+      if (thing.reverse && !this.late) {
         o.onWhole(whole);
         if (whole) o.play("switch");
       }
@@ -509,6 +556,8 @@ export class Bench {
   };
   private tried = 0;
   private tries = 0;
+  /** How far the camera has come to see the screw. */
+  private lean = 0;
   private reach = 40;
 
   /** How far the camera has to be for every part to stay in its room, however the thing is turned. */
@@ -532,7 +581,7 @@ export class Bench {
     const { clientWidth: W, clientHeight: H } = this.o.canvas;
     const room = this.place;
     const t = Math.tan((FOV * Math.PI) / 360);
-    const { dist } = view;
+    const dist = view.dist * (1 - 0.13 * this.lean);
     const y = view.high / 2;
     camera.position.set(0, y + Math.sin(TILT) * dist, Math.cos(TILT) * dist);
     camera.lookAt(0, y, 0);
@@ -559,7 +608,7 @@ export class Bench {
     const rows = THINGS[now.index].rows;
     const room = this.place;
     const small = room.w < 560;
-    const show = this.enter > 0.9;
+    const show = this.enter > 0.9 && !this.late;
     const spots = o.pins().map((pin, i) => {
       const aim = this.aims[i];
       if (!aim) return { ...pin, x: 0, y: 0, px: 0, py: 0, left: false, ok: false };
@@ -642,4 +691,5 @@ export class Bench {
 const at = new Vector3();
 const off = new Vector3();
 const spinQ = new Quaternion();
+const tilt = new Quaternion();
 const ray = new Raycaster();
