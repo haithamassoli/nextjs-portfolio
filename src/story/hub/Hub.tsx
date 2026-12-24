@@ -25,7 +25,7 @@ export default function Hub({ lang, fonts }: { lang: Locale; fonts: string }) {
   return (
     <main className={`story s-hub ${fonts}`}>
       <header>
-        <nav aria-label={t("dock.label")}>
+        <nav aria-label={t("hub.nav")}>
           <a href={href(lang)}>{profile.name[lang]}</a>
           <a href={href(other, "story")} hrefLang={other} lang={other} aria-label={t("hub.langAria")}>
             {t("dock.lang")}

@@ -6,6 +6,7 @@ const en = {
   "hub.lede":
     "The same story and the same projects each time. Only the way of telling changes. Pick the one you like.",
   "hub.back": "All six stories",
+  "hub.nav": "Site",
   "hub.langAria": "اقرأ هذه الصفحة بالعربية",
   "wire.name": "One wire",
   "wire.desc": "A single copper wire that looks tangled until you stand in the right place.",
@@ -83,6 +84,7 @@ const ar: Record<StoryKey, string> = {
   "hub.title": "حياة واحدة، تُحكى بست طرق",
   "hub.lede": "القصة نفسها والمشاريع نفسها في كل مرة، ولا يتغيّر إلا أسلوب الحكاية. اختر ما يعجبك.",
   "hub.back": "القصص الست",
+  "hub.nav": "الموقع",
   "hub.langAria": "Read this page in English",
   "wire.name": "سلك واحد",
   "wire.desc": "سلك نحاسي واحد يبدو متشابكًا حتى تقف في المكان الصحيح.",

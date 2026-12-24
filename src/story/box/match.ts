@@ -2,7 +2,7 @@
    Arabic letters that people type interchangeably are made the same first. */
 
 const STOP = new Set(
-  "a an the is are was were do does did you your u me my i we of to in on for and or it its this that what whats who how why when where which can could would have has had with about tell from there any at be know much time please ما ماذا من هل كيف لماذا ليش متى اين وين في على الى عن مع هو هي انت انا هذا هذه ذلك او و يا شو ايش كم لك عندك معك مين بقدر ممكن بدي بدك لو سمحت".split(" "),
+  "a an the is are was were do does did you your u me my i we of to in on for and or it its this that what whats who how why when where which can could would have has had with about tell from there any at be know much time please ما ماذا من هل كيف لماذا ليش متى اين وين في على الى عن مع هو هي انت انا هذا هذه ذلك او و يا شو ايش كم لك عندك معك مين بقدر ممكن بدي بدك هلا هلق سلام عليكم لو سمحت".split(" "),
 );
 
 export const fold = (s: string) =>
@@ -45,12 +45,17 @@ export function closest(query: string, entries: Entry[]): string | undefined {
   const kept = all.filter((w) => !STOP.has(w));
   const asked = (kept.length ? kept : all).map((w) => [w, pieces(w)] as const);
   if (!asked.length) return;
-  // A word found on few slips says more than one found on many.
-  const weight = asked.map(([w]) => 1 / Math.sqrt(1 + entries.filter((e) => e.exact.has(w)).length));
+  // A word found on few slips says more than one found on many, and one the box has never seen says little.
+  const weight = asked.map(([w]) => {
+    const found = entries.filter((e) => e.exact.has(w)).length;
+    return found ? 1 / Math.sqrt(1 + found) : 0.6;
+  });
   const total = weight.reduce((a, b) => a + b, 0);
   let best: string | undefined;
   let most = 0.5;
   for (const e of entries) {
+    // Small words alone ("who are you") name no project.
+    if (!kept.length && e.id.startsWith("work:")) continue;
     let sum = 0;
     let strong = false;
     asked.forEach(([w, p], i) => {

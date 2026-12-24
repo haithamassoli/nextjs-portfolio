@@ -24,9 +24,9 @@ type Source = {
 const SOURCES: Source[] = [
   { id: "who", chapter: "open", ask: { en: "Who are you?", ar: "من أنت؟" }, hints: "مين انت name haitham assoli introduce yourself about where from jordan amman اسمك هيثم العسولي عرف نفسك من وين الاردن عمان" },
   { id: "first", chapter: "student", ask: { en: "What did you study first?", ar: "ماذا درست أولًا؟" }, hints: "electrical engineering electricity university 2018 committee major هندسة كهربائية كهرباء تخصص تخصصك لجنة جامعة" },
-  { id: "stop", chapter: "tangle", ask: { en: "Why did you stop studying?", ar: "لماذا توقفت عن الدراسة؟" }, hints: "covid corona postpone pause hold uni drop out dropped exams cheating online 2020 كورونا اجلت تاجيل غش امتحانات وقفت" },
+  { id: "stop", chapter: "tangle", ask: { en: "Why did you stop studying?", ar: "لماذا توقفت عن الدراسة؟" }, hints: "covid corona postpone pause hold uni university leave left quit drop out dropped exams cheating online 2020 كورونا اجلت تاجيل غش امتحانات وقفت تركت سبت الجامعة" },
   { id: "learn", chapter: "first", ask: { en: "How did you learn to program?", ar: "كيف تعلمت البرمجة؟" }, hints: "programming coding code start begin love self taught 2021 بديت بدات تبرمج شيفرة كود احببت" },
-  { id: "job", chapter: "work", ask: { en: "What was your first job?", ar: "ما أول عمل لك؟" }, hints: "orange repzo trainee intern experience company worked career وظيفة اورنج ريبزو تدريب خبرة شركة اشتغلت" },
+  { id: "job", chapter: "work", ask: { en: "What was your first job?", ar: "ما أول عمل لك؟" }, hints: "leave left quit تركت سبت orange repzo trainee intern experience company worked career وظيفة اورنج ريبزو تدريب خبرة شركة اشتغلت" },
   { id: "return", chapter: "return", ask: { en: "Why did you go back to university?", ar: "لماذا عدت إلى الجامعة؟" }, hints: "computer science degree graduate bachelor irbid grade excellent رجعت شهادة بكالوريوس علم الحاسوب اربد تخرجت معدل امتياز" },
   { id: "malabji", chapter: "people", half: "malabji", ask: { en: "What is Malabji?", ar: "ما هو ملعبجي؟" }, hints: "ملعبجي football pitch players booking startup founder company own ملاعب كرة قدم حجز لاعبين شركتك مؤسس" },
   { id: "used", chapter: "people", half: "tools", only: 0, ask: { en: "What else did you make?", ar: "وماذا صنعت أيضًا؟" }, hints: "people use aoun wens couples students games apps products عون ونس ازواج طلاب العاب تطبيقات" },
@@ -36,7 +36,7 @@ const SOURCES: Source[] = [
   { id: "stack", ask: { en: "What do you build with?", ar: "بماذا تبني؟" }, hints: "tech stack technologies tools languages framework react next typescript node database skills تقنيات ادوات لغات مهارات اطار" },
   { id: "count", ask: { en: "How many projects have you made?", ar: "كم مشروعًا صنعت؟" }, hints: "portfolio works list all projects show اعمال مشروع مشاريع عدد كلها معرض", end: "projects" },
   { id: "hours", ask: { en: "How many hours have you coded?", ar: "كم ساعة برمجت حتى الآن؟" }, hints: "long hours wakatime years experience ساعات وقت سنوات خبرة" },
-  { id: "rest", chapter: "today", only: 1, ask: { en: "And away from the keyboard?", ar: "وبعيدًا عن لوحة المفاتيح؟" }, hints: "hobbies hobby free interests fun swim walk read football worship هوايات هواية فراغ اهتمامات سباحة مشي قراءة" },
+  { id: "rest", chapter: "today", only: 1, ask: { en: "And away from the keyboard?", ar: "وبعيدًا عن لوحة المفاتيح؟" }, hints: "outside play sport بتلعب كورة رياضة hobbies hobby free interests fun swim walk read football worship هوايات هواية فراغ اهتمامات سباحة مشي قراءة" },
   { id: "hire", chapter: "contact", ask: { en: "Can we work together?", ar: "هل نعمل معًا؟" }, hints: "talk reach phone number message email اتواصل اراسلك رقم هاتف نشتغل سوا تطبيق اعمل hire available freelance contact email price cost charge rate pay cv resume idea build app website make توظيف متاح تواصل بريد سعر تكلفة سيرة فكرة اسعار تبني تصمم موقع", end: "contact" },
 ];
 
