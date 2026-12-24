@@ -82,7 +82,7 @@ body:has(.s-book) {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 24px 48px;
   align-items: end;
-  padding: 0 clamp(20px, 5vw, 84px) 34px;
+  padding: 0 clamp(20px, 5vw, 84px) 22px;
   pointer-events: none;
 }
 .book-foot > * {
@@ -96,6 +96,8 @@ body:has(.s-book) {
   max-height: 31vh;
   overflow: auto;
   overscroll-behavior: contain;
+  padding-block-end: 16px;
+  mask-image: linear-gradient(#000 calc(100% - 18px), #0000);
   animation: book-in 0.6s 0.45s both;
 }
 @keyframes book-in {
@@ -104,12 +106,14 @@ body:has(.s-book) {
     translate: 0 12px;
   }
 }
+.book-foot > :has([data-cover]) {
+  grid-column: 1 / -1;
+}
 .book-text[data-cover] {
   display: block;
   max-width: 46ch;
   margin-inline: auto;
   text-align: center;
-  grid-column: 1 / -1;
   max-height: none;
   animation-delay: 0.1s;
 }
@@ -143,7 +147,7 @@ body:has(.s-book) {
 .story .book-pull:hover {
   translate: 0 4px;
 }
-.story .book-pull[aria-pressed="true"] {
+.story .book-pull[data-pulled] {
   background: #17213c;
 }
 .book-text[data-cover] .book-pull {
@@ -172,10 +176,10 @@ body:has(.s-book) {
   border-radius: 10px;
   background: #f3f5f288;
 }
-.story .book-hands span button:hover:not(:disabled) {
+.story .book-hands span button:hover:not([aria-disabled]) {
   background: var(--paper);
 }
-.book-hands button:disabled {
+.book-hands [aria-disabled] {
   opacity: 0.35;
   cursor: default;
 }
@@ -212,17 +216,33 @@ body:has(.s-book) {
   overflow: hidden;
   margin-bottom: 18px;
 }
-.book-stack img {
+.book-stack div {
   position: absolute;
   width: 92%;
-  inset-inline-start: 4%;
+  aspect-ratio: 200 / 92;
+  left: 4%;
   bottom: 22%;
+  overflow: hidden;
 }
-.book-stack img:nth-child(2) {
+.book-stack div:nth-child(2) {
   bottom: 12%;
 }
-.book-stack img:nth-child(3) {
+.book-stack div:nth-child(3) {
   bottom: 2%;
+}
+.book-stack img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.book[data-lost] canvas {
+  visibility: hidden;
+}
+.book[data-lost] .book-stack {
+  position: absolute;
+  inset: 110px 0 auto;
+  width: min(92vw, 74vh);
+  margin-inline: auto;
 }
 @media (max-width: 860px) {
   .s-book .dock {
@@ -252,8 +272,6 @@ body:has(.s-book) {
   .book-text {
     grid-template-columns: 1fr;
     max-height: 40dvh;
-    padding-block-end: 18px;
-    mask-image: linear-gradient(#000 calc(100% - 22px), #0000);
   }
   .book-hands {
     grid-template-columns: 1fr auto;

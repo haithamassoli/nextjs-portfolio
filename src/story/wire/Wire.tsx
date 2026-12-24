@@ -26,6 +26,7 @@ function Scene() {
   const { life, lost } = useContextLife(canvas);
   const live = ready && !lost;
   const [lamp, setLamp] = useState(true);
+  const lit = useRef(true);
   const w = words[data.lang];
 
   useEffect(() => {
@@ -52,6 +53,7 @@ function Scene() {
           },
         });
         engine.current = e;
+        e.lampOn = lit.current;
         const sections = [...document.querySelectorAll<HTMLElement>(".wire-stop")];
         let bent = 0;
         // On a phone the words start under the wire, however long they are.
@@ -140,7 +142,7 @@ function Scene() {
                   setLamp(!lamp);
                   play("switch");
                   if (engine.current) {
-                    engine.current.lampOn = !lamp;
+                    lit.current = engine.current.lampOn = !lamp;
                     engine.current.invalidate();
                   }
                 }}

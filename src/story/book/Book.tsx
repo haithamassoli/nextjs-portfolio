@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ContactLinks, StoryShell, Works, useStory } from "../Shell";
+import { ContactLinks, NoScript, StoryShell, Works, useStory } from "../Shell";
 import type { StoryData } from "../types";
 import { SPREADS } from "./art";
 import type { BookEngine } from "./engine";
@@ -21,11 +21,12 @@ export default function Book({ data, fonts }: { data: StoryData; fonts: string }
 const picture = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
 
 function Scene() {
-  const { data, rtl, play, t } = useStory();
+  const { data, rtl, play } = useStory();
   const { lang } = data;
   const w = words[lang];
   const canvas = useRef<HTMLCanvasElement>(null);
   const opened = useRef(0);
+  const foot = useRef<HTMLDivElement>(null);
   const engine = useRef<BookEngine>(null);
   const { life, lost } = useContextLife(canvas);
   const [mode, setMode] = useState<"loading" | "live" | "flat">("loading");
@@ -46,7 +47,10 @@ function Scene() {
           reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
           name: data.name,
           font: getComputedStyle(el).getPropertyValue("--f-display"),
-          place: () => (narrow.matches ? { y: 0.17, width: 0.98 } : { y: 0.12, width: 0.66 }),
+          room: () => {
+            const bottom = foot.current?.getBoundingClientRect().top ?? el.clientHeight * 0.6;
+            return narrow.matches ? { top: 112, bottom: bottom - 6, width: 0.98 } : { top: 56, bottom: bottom - 38, width: 0.74 };
+          },
           onPage: (n) => {
             opened.current = n;
             setPage(n);
@@ -54,7 +58,9 @@ function Scene() {
           onPull: setPulled,
           play,
         });
+        if (foot.current) made.watch(foot.current);
         engine.current = made;
+        setPulled(false);
         made.go(opened.current);
         if (process.env.NODE_ENV !== "production") Object.assign(window, { __book: made });
         setMode("live");
@@ -67,6 +73,14 @@ function Scene() {
     };
   }, [rtl, play, data.name, life]);
 
+  // The button that turned the page may be gone with it: hand the focus on.
+  const turned = useRef(page);
+  useEffect(() => {
+    if (turned.current === page) return;
+    turned.current = page;
+    if (document.activeElement === document.body) document.querySelector<HTMLElement>(".book-pull")?.focus({ preventScroll: true });
+  }, [page]);
+
   // On a phone the tabs are a strip; keep the open one in sight.
   useEffect(() => {
     const el = document.querySelector<HTMLElement>(".book-tabs [aria-current]");
@@ -76,7 +90,10 @@ function Scene() {
   const go = useCallback((to: number) => {
     const next = Math.min(PAGES.length, Math.max(0, to));
     if (engine.current) engine.current.go(next);
-    else setPage(next);
+    else {
+      opened.current = next;
+      setPage(next);
+    }
   }, []);
 
   useEffect(() => {
@@ -88,19 +105,25 @@ function Scene() {
       e.preventDefault();
       go((engine.current?.page ?? 0) + step);
     };
-    let turned = 0;
+    let spent = false;
     let sum = 0;
+    let last = 0;
     const onWheel = (e: WheelEvent) => {
-      if (document.querySelector("dialog[open]")) return;
+      if (e.ctrlKey || document.querySelector("dialog[open]")) return;
       // Let a long caption scroll before the page turns.
       const box = (e.target as Element).closest?.(".book-text");
       if (box && box.scrollHeight > box.clientHeight + 2) return;
-      if (e.timeStamp - turned < 900) return;
+      // One push turns one page, however long the wheel goes on rolling.
+      if (e.timeStamp - last > 160) {
+        spent = false;
+        sum = 0;
+      }
+      last = e.timeStamp;
+      if (spent) return;
       sum += e.deltaY;
       if (Math.abs(sum) > 60) {
         go((engine.current?.page ?? 0) + Math.sign(sum));
-        turned = e.timeStamp;
-        sum = 0;
+        spent = true;
       }
     };
     addEventListener("keydown", onKey);
@@ -117,6 +140,7 @@ function Scene() {
   return (
     <main className="book" data-open={page > 0 || undefined} data-lost={lost || undefined}>
       <canvas ref={canvas} aria-hidden />
+      {lost && p && <Paper index={page - 1} />}
       <nav className="book-tabs" aria-label={w.contents}>
         {PAGES.map((x, i) => (
           <button key={i} type="button" aria-current={page === i + 1 ? "page" : undefined} onClick={() => go(i + 1)}>
@@ -124,37 +148,29 @@ function Scene() {
           </button>
         ))}
       </nav>
-      <div className="book-foot">
-        <div className="book-text" aria-live="polite" key={page} data-cover={!p || undefined}>
-          {p ? <Caption index={page - 1} /> : <Cover open={() => go(1)} />}
+      <div className="book-foot" ref={foot}>
+        <div aria-live="polite">
+          <div className="book-text" key={page} data-cover={!p || undefined}>
+            {p ? <Caption index={page - 1} /> : <Cover open={() => go(1)} />}
+          </div>
         </div>
         {p && (
           <div className="book-hands">
-            <button type="button" className="book-pull" aria-pressed={pulled} onClick={() => engine.current?.setPull(pulled ? 0 : 1)}>
+            <button type="button" className="book-pull" data-pulled={pulled || undefined} onClick={() => engine.current?.setPull(pulled ? 0 : 1)}>
               {p.pull[lang][pulled ? 1 : 0]}
             </button>
             <span>
               <button type="button" onClick={() => go(page - 1)} aria-label={page === 1 ? w.close : w.prev}>
                 <Arrow back />
               </button>
-              <button type="button" onClick={() => go(page + 1)} disabled={page === PAGES.length} aria-label={w.next}>
+              <button type="button" onClick={() => go(page + 1)} aria-disabled={page === PAGES.length || undefined} aria-label={w.next}>
                 <Arrow />
               </button>
             </span>
           </div>
         )}
       </div>
-      <noscript>
-        {data.chapters.map((c) => (
-          <section key={c.id}>
-            <h2>{c.title}</h2>
-            {c.body.map((x) => (
-              <p key={x}>{x}</p>
-            ))}
-          </section>
-        ))}
-        <a href="mailto:haitham.b.assoli@gmail.com">{t("contact.email")}</a>
-      </noscript>
+      <NoScript />
     </main>
   );
 }
@@ -200,6 +216,25 @@ function Caption({ index }: { index: number }) {
   );
 }
 
+/** One spread lying flat, as it looks after its tab was pulled. */
+function Paper({ index }: { index: number }) {
+  return (
+    <div className="book-stack" aria-hidden>
+      {SPREADS[index].layers.map((l, k) => (
+        <div key={k}>
+          {[...(l.slides ?? []).filter((s) => s.behind), l, ...(l.slides ?? []).filter((s) => !s.behind)].map((s, i) => {
+            const at = "move" in s ? s.move(1) : { x: 0, y: 0 };
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={picture(s.art)} alt="" style={{ translate: `${at.x / 2}% ${(-at.y / 92) * 100}%` }} />
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Without WebGL the same paper lies flat, one page under the other. */
 function Flat() {
   const { data } = useStory();
@@ -211,12 +246,7 @@ function Flat() {
       </header>
       {PAGES.map((_, i) => (
         <section key={i}>
-          <div className="book-stack">
-            {SPREADS[i].layers.map((l, k) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={k} src={picture(l.art)} alt="" />
-            ))}
-          </div>
+          <Paper index={i} />
           <Caption index={i} />
         </section>
       ))}

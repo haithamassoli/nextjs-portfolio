@@ -44,6 +44,9 @@ const COUNT = SPREADS.length;
 const T = LEAF * (COUNT + 1);
 const FOV = 27;
 
+/** A tall card folds down past the back of the page; what would stick out is not drawn. */
+const PAGE_END = [new Plane(new Vector3(0, 0, 1), D / 2 + 0.25)];
+
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (x: number) => mix(x, x * x * (3 - 2 * x), 0.7);
@@ -52,7 +55,11 @@ type Slider = { slide: Slide; maps: Texture };
 type Built = {
   root: Group;
   /** Right and left halves of every V-fold, and of the page itself. */
-  folds: { z: number; angle: number; halves: [Group, Group] }[];
+  folds: {
+    z: number;
+    angle: number; halves: [Group, Group];
+  }[];
+  owned: { dispose: () => void }[];
   pages: [Mesh, Mesh];
   glows: MeshBasicMaterial[];
   sliders: Slider[];
@@ -66,7 +73,8 @@ export type BookOptions = {
   reduced: boolean;
   name: string;
   font: string;
-  place: () => { y: number; width: number };
+  /** The part of the window left for the book: top and bottom in pixels, width as a share. */
+  room: () => { top: number; bottom: number; width: number };
   onPage: (page: number) => void;
   onPull: (pulled: boolean) => void;
   play: (name: "page" | "snap" | "slide" | "switch" | "tap" | "thud") => void;
@@ -112,6 +120,7 @@ export class BookEngine {
     this.renderer = r;
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.pace = pacer(r);
+    r.localClippingEnabled = true;
     r.shadowMap.enabled = true;
     r.shadowMap.type = PCFShadowMap;
 
@@ -349,37 +358,51 @@ export class BookEngine {
   private async prepare(page: number) {
     for (const k of [page, page + 1, page - 1]) {
       if (k < 1 || k > COUNT || this.spreads.has(k)) continue;
-      const built: Built = { root: new Group(), folds: [], pages: [] as unknown as [Mesh, Mesh], glows: [], sliders: [], ready: false };
+      const built: Built = { root: new Group(), folds: [], owned: [], pages: [] as unknown as [Mesh, Mesh], glows: [], sliders: [], ready: false };
       this.spreads.set(k, built);
       await this.build(k, built);
       if (this.disposed) return;
     }
+    for (const [k, b] of this.spreads) {
+      if (!b.ready || Math.abs(k - this.target) <= 2 || Math.abs(k - this.at) <= 2) continue;
+      this.book.remove(b.root);
+      b.owned.forEach((x) => {
+        x.dispose();
+        this.owned.delete(x);
+      });
+      this.spreads.delete(k);
+    }
   }
 
   private async build(k: number, b: Built) {
+    const own = <X extends { dispose: () => void }>(x: X) => {
+      b.owned.push(x);
+      return this.own(x);
+    };
+    const raster = async (...a: Parameters<BookEngine["raster"]>) => own(await this.raster(...a));
     const s = SPREADS[k - 1];
     const w = this.res;
     const h = Math.round(w * 0.46);
     const cut = (map: Texture) =>
-      this.own(new MeshStandardMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, roughness: 0.94, side: 2 }));
+      own(new MeshStandardMaterial({ map, alphaTest: 0.5, alphaToCoverage: true, clippingPlanes: PAGE_END, clipShadows: true, roughness: 0.94, side: 2 }));
     const lit = (map: Texture) => {
-      const m = this.own(new MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
+      const m = own(new MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
       b.glows.push(m);
       return m;
     };
     const [page, pageGlow, ...layers] = await Promise.all([
-      this.raster(s.page, w, Math.round(w * 0.55)),
-      s.pageGlow ? this.raster(s.pageGlow, Math.round(w * 0.7), Math.round(w * 0.385)) : undefined,
+      raster(s.page, w, Math.round(w * 0.55)),
+      s.pageGlow ? raster(s.pageGlow, Math.round(w * 0.7), Math.round(w * 0.385)) : undefined,
       ...s.layers.map(async (l) => ({
         l,
-        art: await this.raster(l.art, w, h),
-        glow: l.glow ? await this.raster(l.glow, Math.round(w * 0.6), Math.round(h * 0.6)) : undefined,
-        slides: await Promise.all((l.slides ?? []).map(async (x) => ({ x, map: await this.raster(x.art, w, h) }))),
+        art: await raster(l.art, w, h),
+        glow: l.glow ? await raster(l.glow, Math.round(w * 0.6), Math.round(h * 0.6)) : undefined,
+        slides: await Promise.all((l.slides ?? []).map(async (x) => ({ x, map: await raster(x.art, w, h) }))),
       })),
     ]);
     if (this.disposed) return;
 
-    const pageMaterial = this.own(new MeshStandardMaterial({ map: page as Texture, roughness: 0.95, bumpMap: this.bump, bumpScale: 0.6 }));
+    const pageMaterial = own(new MeshStandardMaterial({ map: page as Texture, roughness: 0.95, bumpMap: this.bump, bumpScale: 0.6 }));
     b.pages = this.flat.map((g) => {
       const m = new Mesh(g, pageMaterial);
       m.receiveShadow = true;
@@ -399,7 +422,7 @@ export class BookEngine {
       const material = cut(art);
       const glowing = glow && lit(glow);
       const moving = slides.map(({ x, map }) => {
-        map.center.set(0.5, 0.5);
+        map.matrixAutoUpdate = false;
         b.sliders.push({ slide: x, maps: map });
         return { x, m: cut(map) };
       });
@@ -418,14 +441,14 @@ export class BookEngine {
         };
         add(material, 0);
         if (glowing) add(glowing, 0.02, false);
-        for (const { x, m } of moving) add(m, x.behind ? -0.16 : 0.16);
+        moving.forEach(({ x, m }, i) => add(m, x.behind ? -0.16 : 0.16 + i * 0.09));
         b.root.add(group);
         return group;
       }) as [Group, Group];
       b.folds.push({ z: l.z, angle: (l.spread * Math.PI) / 180, halves });
     }
     if (s.ball) {
-      b.ball = new Mesh(this.own(new SphereGeometry(0.42, 24, 16)), this.own(new MeshStandardMaterial({ color: "#f6f8f5", roughness: 0.6 })));
+      b.ball = new Mesh(own(new SphereGeometry(0.42, 24, 16)), own(new MeshStandardMaterial({ color: "#f6f8f5", roughness: 0.6 })));
       b.ball.castShadow = true;
       b.root.add(b.ball);
     }
@@ -448,11 +471,24 @@ export class BookEngine {
     }
   };
 
+  /** Make room again when this changes size. */
+  watch(el: Element) {
+    this.ro.observe(el);
+  }
+  private readonly fit = { middle: 0, high: 0, width: 1 };
+  private readonly aim = { middle: 0, high: 0, width: 1 };
+  private measure() {
+    const { top, bottom, width } = this.o.room();
+    Object.assign(this.aim, { middle: (top + bottom) / 2, high: Math.max(160, bottom - top), width });
+    if (!this.fit.high || this.o.reduced) Object.assign(this.fit, this.aim);
+  }
+
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.o.canvas;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.measure();
     this.invalidate();
   }
 
@@ -481,8 +517,12 @@ export class BookEngine {
     if (was < 0.7 && this.pull >= 0.7 && this.pullTo) this.o.play("switch");
     this.look.lerp(this.hover, 1 - Math.exp(-dt * 4));
 
+    const near = 1 - Math.exp(-dt * 6);
+    for (const k of ["middle", "high", "width"] as const) this.fit[k] += (this.aim[k] - this.fit[k]) * near;
+
     this.render();
     const busy =
+      Math.abs(this.aim.middle - this.fit.middle) + Math.abs(this.aim.high - this.fit.high) > 0.4 ||
       this.at !== this.target ||
       this.speed !== 0 ||
       (this.pull !== this.pullTo && !this.drag) ||
@@ -513,15 +553,17 @@ export class BookEngine {
     // The closed book is one page wide, so it sits a little to the side.
     book.position.x = -sign * (W / 2) * (1 - ease(open));
 
-    const place = o.place();
     const wide = mix(14, 22, ease(open));
     const view = 2 * Math.tan((FOV * Math.PI) / 360);
-    const far = Math.max(wide / (view * camera.aspect * place.width), 17.5 / view);
+    // A page standing up is taller than the scene on it: step back to see it turn.
+    const lift = Math.sin((at - Math.floor(at)) * Math.PI);
+    const { fit } = this;
+    const far = Math.max(wide / (view * camera.aspect * fit.width), (12.3 * h) / (view * fit.high)) * (1 + 0.3 * lift);
     const tilt = 0.6 + this.look.y * 0.1;
     const turn = this.look.x * 0.16;
     camera.position.set(Math.sin(turn) * Math.cos(tilt) * far, 1.9 + Math.sin(tilt) * far, Math.cos(turn) * Math.cos(tilt) * far);
     camera.lookAt(0, mix(0, 1.9, open), 0);
-    camera.setViewOffset(w, h, 0, place.y * h, w, h);
+    camera.setViewOffset(w, h, 0, h / 2 - fit.middle, w, h);
 
     const m = new Matrix4();
     const x = new Vector3();
@@ -586,13 +628,19 @@ export class BookEngine {
       }
       for (const { slide, maps } of b.sliders) {
         const v = slide.move(t);
-        maps.offset.set(-v.x / 200, -v.y / 92);
-        maps.rotation = v.turn ?? 0;
+        const [cs, sn] = [Math.cos(v.turn ?? 0), Math.sin(v.turn ?? 0)];
+        const flat = 92 / 200;
+        // Turned about its middle, in a picture that is wider than it is high.
+        maps.matrix.set(
+          cs, sn * flat, 0.5 - (cs + sn * flat) / 2 - v.x / 200,
+          -sn / flat, cs, 0.5 - (cs - sn / flat) / 2 - v.y / 92,
+          0, 0, 1,
+        );
       }
       if (b.ball) {
         const u = clamp(t * 1.1);
         b.ball.visible = spread > 1.35;
-        b.ball.position.set(mix(-0.1, -2.9, u), mix(0.55, 2.3, u) + Math.sin(u * Math.PI) * 1.7, mix(3.5, -1.6, u));
+        b.ball.position.set(mix(-0.1, 2.7, u), mix(0.55, 1.7, u) + Math.sin(u * Math.PI) * 1.9, mix(3.5, -1.6, u));
         b.ball.rotation.x = -u * 9;
       }
     }
@@ -664,7 +712,8 @@ export class BookEngine {
       } else this.setPull(this.pullTo ? 0 : 1);
     } else if (drag.moved) {
       const d = this.at - drag.from;
-      if (Math.abs(d) > 0.12) this.go(Math.round(drag.from) + Math.sign(d));
+      // A page caught in the air goes on to the side it was pushed to.
+      if (Math.abs(d) > 0.12) this.go(d > 0 ? Math.floor(drag.from + 1.001) : Math.ceil(drag.from - 1.001));
     } else if (this.target === 0) this.go(1);
     this.wake();
   };

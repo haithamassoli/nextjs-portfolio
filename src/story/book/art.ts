@@ -161,16 +161,21 @@ const covid: Spread = {
       z: -3.9,
       spread: 79,
       art: wrap(`${p("M-78 0V-3L-70 -8H70L78 -3V0Z", C.silver)}${r(-66, -82, 132, 74, C.ink, 4)}${r(-61, -77, 122, 62, "#dbe3ea", 1)}
-        ${r(-40, -73, 58, 58, C.white)}${line("M-34 -66H10M-34 -61H4", C.silver, 1.4)}
-        ${line("M-26 -38Q-28 -54 -23 -54M-26 -38Q-26 -30 -31 -31", C.ink, 1.7)}${line("M-18 -46L-10 -36M-10 -46L-18 -36M-4 -41H2M6 -46V-36M10 -46Q16 -46 11 -41Q17 -36 10 -36", C.ink, 1.5)}${line("M-34 -26H12M-34 -21H-4", C.silver, 1.4)}
+        ${r(-40, -73, 62, 58, C.white)}${line("M-34 -66H10M-34 -61H4", C.silver, 1.4)}
+        ${line("M-26 -38Q-28 -54 -23 -54M-26 -38Q-26 -30 -31 -31", C.ink, 1.7)}${line("M-20 -45L-13 -36M-13 -45L-20 -36M-10 -47Q-6 -51 -6 -47L-10 -43H-5.6M9 -48V-36M9 -38Q1 -34 2 -40T9 -41M13 -45L20 -36M20 -45L13 -36", C.ink, 1.5)}${line("M-34 -26H12M-34 -21H-4", C.silver, 1.4)}
         ${r(24, -73, 33, 24, C.blue, 1)}${o(40.5, -63, 5, C.sky)}${p("M31 -49Q31 -57 40.5 -57Q50 -57 50 -49Z", C.sky)}
         ${r(24, -45, 33, 12, C.sky, 1)}${r(24, -29, 33, 12, C.sky, 1)}`),
     },
     {
       z: -0.4,
       spread: 81,
-      art: wrap(`${ground(C.silver, 3, 92)}${line("M-90 -4C-70 -50 -50 10 -40 -24S-84 -34 -62 -46S-30 -20 -34 -6S-70 -16 -50 -30S-20 -10 -14 -4", C.red, 2, 'filter="url(#lift)"')}${line("M14 -4C30 -40 50 0 62 -24S30 -40 46 -48S84 -30 80 -14S54 -26 70 -34S92 -14 90 -4", C.blue, 2, 'filter="url(#lift)"')}
+      art: wrap(`${ground(C.silver, 3, 92)}
         ${pdf(-78, -14, 1, -12)}${pdf(-60, -60, 0.9, 14)}${line("M-60 -52V-42", C.silver, 0.7)}${pdf(70, -58, 0.9, -10)}${line("M70 -49V-34", C.silver, 0.7)}${pdf(84, -14, 1, 9)}`),
+      // Putting the studies on hold is what clears the tangle.
+      slides: [
+        { art: wrap(`${line("M-90 -4C-70 -50 -50 10 -40 -24S-84 -34 -62 -46S-30 -20 -34 -6S-70 -16 -50 -30S-20 -10 -14 -4", C.red, 2, 'filter="url(#lift)"')}`), move: (t) => ({ x: -112 * t * t, y: 6 * Math.sin(t * 9) * (1 - t) }), behind: true },
+        { art: wrap(`${line("M14 -4C30 -40 50 0 62 -24S30 -40 46 -48S84 -30 80 -14S54 -26 70 -34S92 -14 90 -4", C.blue, 2, 'filter="url(#lift)"')}`), move: (t) => ({ x: 112 * t * t, y: 6 * Math.sin(t * 8) * (1 - t) }), behind: true },
+      ],
     },
     {
       z: 2.6,
@@ -385,11 +390,13 @@ const today: Spread = {
     {
       z: -3.9,
       spread: 79,
-      art: wrap(`${ground(C.leaf, 4, 96)}${r(-90, -66, 96, 66, C.white, 1)}${r(-84, -44, 40, 38, C.ink)}${r(-36, -44, 18, 44, C.blue)}${r(-14, -44, 14, 24, C.ink)}${r(-82, -84, 80, 12, C.ink, 1.4)}${line("M-70 -78H-14", C.amber, 2)}${times(8, (i) => p(`M\${-92 + i * 12.5} -66H\${-79.5 + i * 12.5}V-52Q\${-85.75 + i * 12.5} -45 \${-92 + i * 12.5} -52Z`, i % 2 ? C.white : C.red))}
+      art: wrap(`${ground(C.leaf, 4, 96)}${r(-90, -66, 96, 66, C.white, 1)}${r(-84, -44, 40, 38, C.ink)}${r(-36, -44, 18, 44, C.blue)}${r(-14, -44, 14, 24, C.ink)}
         ${times(3, (i) => r(-80 + i * 12, -26, 9, 16, [C.amber, C.sky, C.red][i], 0.6))}
         ${r(20, -78, 70, 78, C.blue, 1)}${r(26, -72, 58, 40, C.white, 1)}${line("M32 -52C38 -68 44 -68 50 -52S62 -36 68 -52S76 -66 78 -60M32 -52C38 -36 44 -36 50 -52S62 -68 68 -52S76 -40 78 -44M38 -61V-43M44 -64V-40M56 -60V-44M62 -64V-40M72 -60V-46", C.green, 1.5)}${r(48, -24, 14, 24, C.ink)}`),
       glow: wrap(`<rect x="-14" y="-44" width="14" height="24" fill="#ffe3a3"/><rect x="-84" y="-44" width="40" height="38" fill="#ffd98a" opacity=".35"/>`, true),
-      slides: [{ art: wrap(`${r(-84.5, -44, 41, 38, C.silver)}${times(8, (i) => line(`M-84 \${-40 + i * 4.6}H-44`, "#7d8894", 0.8))}`), move: (t) => ({ x: 0, y: 36 * t }), behind: false }],
+      slides: [{ art: wrap(`${r(-84.5, -44, 41, 38, C.silver)}${times(8, (i) => line(`M-84 ${-40 + i * 4.6}H-44`, "#7d8894", 0.8))}`), move: (t) => ({ x: 0, y: 36 * t }), behind: false },
+        // The awning hangs in front of the shutter it swallows.
+        { art: wrap(`${r(-82, -84, 80, 12, C.ink, 1.4)}${line("M-70 -78H-14", C.amber, 2)}${times(8, (i) => p(`M${-92 + i * 12.5} -66H${-79.5 + i * 12.5}V-52Q${-85.75 + i * 12.5} -45 ${-92 + i * 12.5} -52Z`, i % 2 ? C.white : C.red))}`), move: () => ({ x: 0, y: 0 }) }],
     },
     {
       z: -0.4,
@@ -400,7 +407,7 @@ const today: Spread = {
     {
       z: 2.8,
       spread: 82,
-      art: wrap(`${ground(C.ink, 4, 80)}${at(-30, -14, 0.98, man({ legs: ["M0 -20V-20", "M0 -20V-20"], arms: ["M-7 -35L-13 -24L-2 -19", "M7 -35L13 -24L8 -19"] }))}${desk(-24, 56, 20, C.white)}${p("M-22 -20L-17 -33H1L-4 -20Z", C.silver)}${limb("M34 -19Q50 -27 66 -19", C.red, 2.6)}${o(40, -13, 7, C.sky, `stroke="\${C.ink}" stroke-width="2"`)}${o(60, -13, 7, C.sky, `stroke="\${C.ink}" stroke-width="2"`)}`),
+      art: wrap(`${ground(C.ink, 4, 80)}${at(-30, -14, 0.98, man({ legs: ["M0 -20V-20", "M0 -20V-20"], arms: ["M-7 -35L-13 -24L-2 -19", "M7 -35L13 -24L8 -19"] }))}${desk(-24, 56, 20, C.white)}${p("M-22 -20L-17 -33H1L-4 -20Z", C.silver)}${limb("M34 -19Q50 -27 66 -19", C.red, 2.6)}${o(40, -13, 7, C.sky, `stroke="${C.ink}" stroke-width="2"`)}${o(60, -13, 7, C.sky, `stroke="${C.ink}" stroke-width="2"`)}`),
     },
   ],
 };

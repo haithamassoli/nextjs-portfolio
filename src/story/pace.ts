@@ -14,8 +14,10 @@ export function pacer(renderer: WebGLRenderer) {
   let done = false;
   return (ms: number) => {
     if (done || ms > 200) return;
-    sum += ms;
-    count++;
+    if (before || ms > 24) {
+      sum += ms;
+      count++;
+    }
     if (before) {
       if (count < 40) return;
       if (sum / count > before * 0.85) {
@@ -34,9 +36,6 @@ export function pacer(renderer: WebGLRenderer) {
         renderer.setPixelRatio(Math.max(1, ratio - 0.5));
         sum = count = 0;
       }
-    } else if (count > 60) {
-      sum = ms;
-      count = 1;
-    }
+    } else if (!slow) sum = count = 0;
   };
 }

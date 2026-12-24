@@ -164,6 +164,27 @@ export function StoryShell({
   );
 }
 
+/** The story in plain words. The style lets a page that is one fixed scene scroll again. */
+export function NoScript() {
+  const { data, t } = useStory();
+  return (
+    <noscript>
+      <style>{"main{position:static!important;padding:80px 20px}main>:not(noscript){display:none!important}noscript section{max-width:60ch;margin:0 auto 32px}"}</style>
+      {data.chapters.map((c) => (
+        <section key={c.id}>
+          <h2>{c.title}</h2>
+          {c.body.map((x) => (
+            <p key={x}>{x}</p>
+          ))}
+        </section>
+      ))}
+      <section>
+        <a href={`mailto:${profile.email}`}>{t("contact.email")}</a>
+      </section>
+    </noscript>
+  );
+}
+
 function Sheet({
   ref,
   label,
