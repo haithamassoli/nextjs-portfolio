@@ -109,14 +109,19 @@ body:has(.s-notebook) {
   line-height: calc(var(--cell) * 2);
   color: #b22a26;
 }
+/* Not visibility: a screen reader must not have to wait for the pen. */
 [data-writing] .w {
-  visibility: hidden;
+  opacity: 0;
 }
 [data-writing] .w.on {
-  visibility: visible;
+  opacity: 1;
 }
 .w {
   display: inline-block;
+}
+.notes .typed {
+  font-family: var(--f-body);
+  color: var(--ink);
 }
 [data-write] {
   position: relative;
@@ -304,11 +309,17 @@ body:has(.s-notebook) {
   font-size: clamp(38px, 4vw, 58px);
   line-height: 1.3;
 }
+.grade strong {
+  position: relative;
+}
 .grade .drawn {
   position: absolute;
-  inset: 50% -14% auto;
-  width: 128%;
+  inset: 50% -26% auto;
+  width: 152%;
   translate: 0 -50%;
+}
+.grade > span {
+  margin-top: 14px;
 }
 .pair {
   grid-column: 1 / -1;
@@ -359,6 +370,7 @@ body:has(.s-notebook) {
 }
 .own-ink path {
   fill: none;
+  vector-effect: non-scaling-stroke;
   stroke: #2446a6;
   stroke-width: 3;
   stroke-linecap: round;
@@ -429,6 +441,15 @@ body:has(.s-notebook) {
   inset-inline-end: -26px;
   rotate: 9deg;
 }
+.copy {
+  min-height: 48px;
+  padding: 0 16px !important;
+  border: 1px solid #22367e66 !important;
+  border-radius: 3px !important;
+}
+.copy:hover {
+  border-color: var(--accent) !important;
+}
 .others {
   margin-top: 8px;
   color: var(--soft);
@@ -455,6 +476,14 @@ body:has(.s-notebook) {
   width: 270px;
   height: 270px;
   overflow: visible;
+}
+.pen > svg {
+  transition: rotate 0.45s ease-out;
+}
+/* Laid on the paper while the keyboard is at work. */
+.pen[data-lying] > svg {
+  rotate: 47deg;
+  transform-origin: 0 0;
 }
 .pen-shade {
   fill: #1c2c22;
@@ -499,6 +528,16 @@ body:has(.s-notebook) {
   fill: var(--cap);
 }
 
+@media (max-width: 1140px) {
+  .pair figure {
+    grid-template-columns: minmax(96px, 130px) 1fr;
+    gap: 8px 18px;
+  }
+  .graded {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
 @media (max-width: 860px) {
   .sheet-of {
     padding: calc(var(--cell) * 5) 20px calc(var(--cell) * 5);
@@ -557,4 +596,13 @@ body:has(.s-notebook) {
     width: 170px;
     height: 170px;
   }
+}
+@media print {
+  .notes .w {
+    opacity: 1 !important;
+    clip-path: none !important;
+  }
+}
+.sheet-of:focus {
+  outline: none;
 }

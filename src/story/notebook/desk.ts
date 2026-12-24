@@ -16,8 +16,10 @@ type Item = {
   time: number;
   want: number;
   have: number;
-  draw: (from: number, to: number) => { x: number; y: number; pen: Pen } | undefined;
+  draw: (from: number, to: number) => { x: number; y: number; pen: Pen; typed?: { x: number; y: number } } | undefined;
   redo?: () => void;
+  /** Work that can wait until the item is about to be seen. */
+  prep?: () => void;
 };
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -86,9 +88,12 @@ export class Desk {
     });
     if (o.reduced) this.items.forEach((it) => this.write(it, 1));
     else {
+      // What can be read already is not taken back to be written.
+      for (const it of this.items) if (!it.prep && it.el.getBoundingClientRect().top < innerHeight) this.write(it, 1);
       o.root.dataset.writing = "";
       addEventListener("scroll", this.wake, { passive: true });
       document.addEventListener("visibilitychange", this.wake);
+      addEventListener("beforeprint", this.finish);
     }
     this.io = new ResizeObserver(() => {
       this.items.forEach((it) => it.redo?.());
@@ -98,7 +103,10 @@ export class Desk {
     this.wake();
   }
 
+  /** Paper has no scrolling: write all of it. */
+  private finish = () => this.items.forEach((it) => this.write(it, 1));
   private write(it: Item, to: number) {
+    it.prep?.();
     const tip = it.draw(it.have, to);
     it.have = to;
     return tip;
@@ -107,9 +115,14 @@ export class Desk {
   private sketch(el: HTMLCanvasElement, s: Sketch, seed: number): Item {
     const c = el.getContext("2d")!;
     const [w, h] = s.size;
-    const runs = s.marks.map((m, i): Run => ("d" in m ? trace(m, seed + i) : { pen: m.pen ?? "pencil", text: m, time: 0.06 + m.t.length * 0.022 }));
-    const total = runs.reduce((n, r) => n + r.time, 0);
-    const it: Item = { el, time: total, want: 0, have: 0, draw: () => undefined };
+    let runs: Run[] = [];
+    let total = 1;
+    const it: Item = { el, time: 1, want: 0, have: 0, draw: () => undefined };
+    it.prep = () => {
+      it.prep = undefined;
+      runs = s.marks.map((m, i): Run => ("d" in m ? trace(m, seed + i) : { pen: m.pen ?? "pencil", text: m, time: 0.06 + m.t.length * 0.022 }));
+      it.time = total = runs.reduce((n, r) => n + r.time, 0);
+    };
     let k = 1;
     const fit = () => {
       const d = Math.min(devicePixelRatio, 2);
@@ -135,6 +148,9 @@ export class Desk {
         c.lineCap = c.lineJoin = "round";
         if ("text" in r) {
           const m = r.text;
+          // The page may read from the right; a formula does not.
+          c.direction = "ltr";
+          c.textAlign = "left";
           c.font = `${m.mono ? "" : "500 "}${m.size}px ${this.o.hand}`;
           const full = c.measureText(m.t).width;
           c.save();
@@ -182,7 +198,7 @@ export class Desk {
     let cut: HTMLElement | undefined;
     return {
       el,
-      time: total * (el.matches("h1, h2") ? 0.034 : 0.0085) + 0.08,
+      time: total * (el.matches("h1, h2") ? 0.034 : el.querySelector(".typed") ? 0.018 : 0.0085) + 0.08,
       want: 0,
       have: 0,
       draw: (_, to) => {
@@ -194,13 +210,16 @@ export class Desk {
           n += sizes[i];
           w.classList.toggle("on", part > 0);
           if (part <= 0 || part >= 1) return;
-          const hide = `${(1 - part) * 100}%`;
+          const typed = w.matches(".typed");
+          // The keyboard puts down whole letters.
+          const shown = typed ? Math.floor(part * sizes[i]) / sizes[i] : part;
+          const hide = `${(1 - shown) * 100}%`;
           // A Latin word is written left to right on an Arabic page too.
           const rtl = /[\u0600-\u06ff]/.test(w.textContent ?? "") || (this.o.rtl && !/[a-z]/i.test(w.textContent ?? ""));
           w.style.clipPath = rtl ? `inset(-30% -10% -30% ${hide})` : `inset(-30% ${hide} -30% -10%)`;
           cut = w;
           const x = w.offsetLeft + w.offsetWidth * (rtl ? 1 - part : part);
-          tip = { x, y: w.offsetTop + w.offsetHeight * (0.62 + 0.14 * Math.sin(part * sizes[i] * 2.6)), pen };
+          tip = { x, y: w.offsetTop + w.offsetHeight * (0.62 + 0.14 * Math.sin(part * sizes[i] * 2.6)), pen, typed: typed ? { x: this.o.rtl ? el.clientWidth - 250 : 0, y: el.clientHeight + 34 } : undefined };
         });
         return tip;
       },
@@ -221,12 +240,19 @@ export class Desk {
     const H = innerHeight;
     const { tip, o } = this;
     let busy = 0;
+    let typing = false;
+    let prepared = false;
     let writing: Item | undefined;
     let at: { x: number; y: number; pen: Pen } | undefined;
 
     for (const it of this.items) {
       if (it.have >= 1) continue;
       const b = it.el.getBoundingClientRect();
+      // One drawing at a time is worked out, a little before it is needed.
+      if (it.prep && !prepared && b.top < H * 2) {
+        it.prep();
+        prepared = true;
+      }
       // Something is due once its top is well inside the window, and all of it
       // is due by the time its end gets there.
       it.want = Math.max(it.want, b.top < H * 0.84 ? clamp((H * 0.9 - b.top) / Math.max(120, b.height * 0.8)) : 0);
@@ -238,7 +264,16 @@ export class Desk {
       if (writing && hurry === 1 && busy > 3) continue;
       const to = Math.min(it.want, it.have + (dt * hurry) / it.time);
       const p = this.write(it, to);
-      if (p && !writing) {
+      if (p?.typed) {
+        if (now - this.heard > 75) {
+          o.play("tap");
+          this.heard = now;
+        }
+        // The pen is laid down under the line, and nothing is drawn meanwhile.
+        if (writing || !it.el.matches("p")) continue;
+        [tip.tx, tip.ty, typing] = [b.left + p.typed.x, b.top + p.typed.y, true];
+        break;
+      } else if (p && !writing) {
         writing = it;
         at = { x: b.left + p.x, y: b.top + p.y, pen: p.pen };
       }
@@ -254,15 +289,18 @@ export class Desk {
         this.heard = now;
       }
     } else this.quiet += dt;
+    if (typing) this.quiet = 0;
     const near = 1 - Math.exp(-dt * (at ? 34 : 6));
     tip.x += (tip.tx - tip.x) * near;
     tip.y += (tip.ty - tip.y) * near;
-    tip.up += ((at ? 0 : 1) - tip.up) * (1 - Math.exp(-dt * 9));
+    tip.up += ((at || typing ? 0 : 1) - tip.up) * (1 - Math.exp(-dt * 9));
     const gone = this.quiet > 0.9;
     o.pen.style.transform = `translate(${tip.x.toFixed(1)}px, ${(tip.y - tip.up * 26).toFixed(1)}px)`;
     o.pen.style.setProperty("--up", tip.up.toFixed(3));
     o.pen.dataset.pen = tip.pen;
     o.pen.dataset.gone = gone ? "1" : "";
+    if (typing) o.pen.dataset.lying = "1";
+    else if (at || gone) delete o.pen.dataset.lying;
     if ((busy || !gone) && !document.hidden && !this.disposed) this.raf = requestAnimationFrame(this.frame);
   };
 
@@ -270,6 +308,7 @@ export class Desk {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.io.disconnect();
+    removeEventListener("beforeprint", this.finish);
     removeEventListener("scroll", this.wake);
     document.removeEventListener("visibilitychange", this.wake);
     delete this.o.root.dataset.writing;

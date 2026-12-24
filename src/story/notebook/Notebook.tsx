@@ -20,14 +20,14 @@ export default function Notebook({ data, fonts }: { data: StoryData; fonts: stri
   );
 }
 
-/** Written by the pen, word by word. The words are ordinary text all along. */
-function Hand({ as: Tag = "p", pen, className, children }: { as?: "h1" | "h2" | "h3" | "p"; pen?: Pen; className?: string; children: string }) {
+/** Written by the pen, word by word, and typed from word number `keys` on. The words are ordinary text all along. */
+function Hand({ as: Tag = "p", pen, keys = Infinity, className, children }: { as?: "h1" | "h2" | "h3" | "p"; pen?: Pen; keys?: number; className?: string; children: string }) {
   return (
     <Tag data-write={pen ?? ""} className={className}>
       {children.split(" ").map((w, i) => (
         <span key={i}>
           {i > 0 && " "}
-          <span className="w">{w}</span>
+          <span className={i < keys ? "w" : "w typed"}>{w}</span>
         </span>
       ))}
     </Tag>
@@ -131,16 +131,18 @@ function Pages() {
         <div className="graded">
           <Drawn id="cap" />
           <p className="grade">
-            <strong>{w.grade}</strong>
+            <strong>
+              {w.grade}
+              <Drawn id="circle" />
+            </strong>
             <span>{w.gradeNote}</span>
-            <Drawn id="circle" />
           </p>
         </div>
       </Sheet>
 
       <Sheet id="people" typed>
         <div className="say">
-          <Hand as="h2">{people.malabji.title[lang]}</Hand>
+          <Hand as="h2" keys={0}>{people.malabji.title[lang]}</Hand>
           {people.malabji.body[lang].map((x) => (
             <p key={x}>{x}</p>
           ))}
@@ -157,7 +159,7 @@ function Pages() {
           ))}
         </div>
         <figure className="count">
-          <Hand as="h3">PennyWise</Hand>
+          <Hand as="h3" keys={0}>PennyWise</Hand>
           <p>{people.tools.body[lang][1]}</p>
           <Works slugs={["pennywise"]} />
           <Drawn id="tally" />
@@ -212,17 +214,19 @@ function Sheet({ id, first, typed, children }: { id: ChapterId; first?: boolean;
   const { data, play } = useStory();
   const w = words[data.lang];
   const ink = useRef<SVGSVGElement>(null);
-  const line = useRef<{ path: SVGPathElement; d: string } | null>(null);
+  const line = useRef<{ path: SVGPathElement; d: string; x: number; y: number } | null>(null);
   const [marked, setMarked] = useState(false);
   const when = data.chapters.find((c) => c.id === id)!.when;
   const point = (e: React.PointerEvent) => {
     const b = ink.current!.getBoundingClientRect();
-    return `${(e.clientX - b.left).toFixed(1)} ${(e.clientY - b.top).toFixed(1)}`;
+    // In thousandths of the sheet, so that a drawing keeps its place when the sheet changes size.
+    return `${(((e.clientX - b.left) / b.width) * 1000).toFixed(2)} ${(((e.clientY - b.top) / b.height) * 1000).toFixed(2)}`;
   };
   const stop = () => (line.current = null);
   return (
     <section
       className={`sheet-of sheet-${id}`}
+      tabIndex={-1}
       data-typed={typed || undefined}
       onPointerDown={(e) => {
         const on = e.target as Element;
@@ -230,29 +234,35 @@ function Sheet({ id, first, typed, children }: { id: ChapterId; first?: boolean;
         e.preventDefault();
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         const at = point(e);
-        line.current = { path, d: `M${at}L${at}` };
-        path.setAttribute("d", line.current.d);
-        ink.current!.append(path);
+        line.current = { path, d: `M${at}`, x: e.clientX, y: e.clientY };
         e.currentTarget.setPointerCapture(e.pointerId);
-        play("scratch");
-        setMarked(true);
       }}
       onPointerMove={(e) => {
-        if (!line.current) return;
-        line.current.d += `L${point(e)}`;
-        line.current.path.setAttribute("d", line.current.d);
+        const l = line.current;
+        if (!l) return;
+        if (!l.path.isConnected) {
+          // A click is not a drawing.
+          if (Math.hypot(e.clientX - l.x, e.clientY - l.y) < 4) return;
+          ink.current!.append(l.path);
+          play("scratch");
+          setMarked(true);
+        }
+        l.d += `L${point(e)}`;
+        l.path.setAttribute("d", l.d);
       }}
       onPointerUp={stop}
       onPointerCancel={stop}
     >
       {!first && <p className="when">{when}</p>}
       <div className="on-sheet">{children}</div>
-      <svg className="own-ink" ref={ink} aria-hidden />
+      <svg className="own-ink" viewBox="0 0 1000 1000" preserveAspectRatio="none" ref={ink} aria-hidden />
       {marked && (
         <button
           type="button"
           className="erase"
-          onClick={() => {
+          onClick={(e) => {
+            // The button goes with the drawing; the focus stays on this sheet.
+            e.currentTarget.closest<HTMLElement>(".sheet-of")?.focus({ preventScroll: true });
             ink.current!.replaceChildren();
             setMarked(false);
             play("paper");
@@ -271,9 +281,19 @@ function Text({ id, plain, children }: { id: ChapterId; plain?: boolean; childre
   const typed = !["student", "tangle", "first"].includes(id);
   return (
     <div className="say">
-      <Hand as="h2">{c.title}</Hand>
-      {/* By hand until he learns to program; typed from then on. */}
-      {c.body.map((x) => (typed ? <p key={x}>{x}</p> : <Hand key={x}>{x}</Hand>))}
+      <Hand as="h2" keys={typed ? 0 : undefined}>
+        {c.title}
+      </Hand>
+      {/* By hand until he learns to program. In the middle of that page he puts the pen down and types. */}
+      {c.body.map((x, i) =>
+        typed ? (
+          <p key={x}>{x}</p>
+        ) : (
+          <Hand key={x} keys={id !== "first" || i < c.body.length - 1 ? undefined : 3}>
+            {x}
+          </Hand>
+        ),
+      )}
       {children}
       {!plain && <Works slugs={c.works} />}
     </div>
@@ -360,6 +380,8 @@ function Editor() {
           <button
             type="button"
             onClick={() => {
+              clearTimeout(wait.current);
+              area.current?.focus();
               setCode(CODE);
               setShown(CODE);
             }}
@@ -370,7 +392,8 @@ function Editor() {
       </div>
       <div className="result">
         {/* Its own origin: nothing typed here can reach the page around it. */}
-        <iframe title={w.result} sandbox="allow-scripts" srcDoc={shown} />
+        {/* A new frame each time: changing the old one would fill the Back button's history. */}
+        <iframe key={shown} title={w.result} sandbox="allow-scripts" srcDoc={shown} />
         <Drawn id="browser" />
       </div>
     </div>
@@ -381,15 +404,44 @@ function Letter() {
   const { data } = useStory();
   const w = words[data.lang];
   const [text, setText] = useState("");
+  const [copied, setCopied] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
   return (
     <div className="letter">
       <label htmlFor="letter">{w.letter}</label>
-      <textarea id="letter" rows={6} value={text} placeholder={w.placeholder} onChange={(e) => setText(e.target.value)} />
+      <textarea
+        id="letter"
+        ref={area}
+        rows={6}
+        value={text}
+        placeholder={w.placeholder}
+        onChange={(e) => {
+          setText(e.target.value);
+          setCopied(false);
+        }}
+      />
       <p>
         <a className="send" href={`mailto:${profile.email}?subject=${encodeURIComponent(w.subjectLine)}&body=${encodeURIComponent(text)}`}>
           {w.send}
         </a>
-        <span>{w.sendNote}</span>
+        <button
+          type="button"
+          className="copy"
+          onClick={() =>
+            void navigator.clipboard
+              .writeText(text)
+              .then(() => setCopied(true))
+              .catch(() => area.current?.select())
+          }
+        >
+          {w.copy}
+        </button>
+        <span role="status">{copied && w.copied}</span>
+      </p>
+      <p>
+        <span>
+          {w.sendNote} <bdi>{profile.email}</bdi>
+        </span>
       </p>
       <Drawn id="envelope" />
       <p className="others">{w.others}</p>
