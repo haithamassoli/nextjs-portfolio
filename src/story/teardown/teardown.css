@@ -1,0 +1,494 @@
+.s-teardown {
+  --paper: #ecebe6;
+  --ink: #2f3a3a;
+  --soft: #566262;
+  --line: #2f3a3a33;
+  --accent: #f2c230;
+  --on-accent: #23292a;
+  --focus: #1c5fb0;
+  --scrim: #2f3a3aa0;
+  --radius: 10px;
+}
+body:has(.s-teardown) {
+  background: #ecebe6;
+}
+.s-teardown .dock {
+  inset: 0 0 auto;
+  height: 56px;
+  padding-inline: 24px;
+  justify-content: flex-end;
+}
+.s-teardown .dock-home {
+  margin-inline-end: auto;
+}
+.s-teardown .dock :is(a, button):hover {
+  background: var(--accent);
+}
+.tear {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template: "text bench parts" minmax(0, 1fr) "hands hands hands" auto / minmax(320px, 25vw) minmax(0, 1fr) minmax(250px, 19vw);
+  padding: 64px 40px 0;
+  color: var(--ink);
+}
+.tear > canvas,
+.pin-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tear > canvas {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.tear[data-mode="live"] > canvas {
+  opacity: 1;
+}
+.bench,
+.tear-text,
+.parts,
+.tear-hands {
+  position: relative;
+}
+/* On a phone these scroll together. */
+.tear-words {
+  display: contents;
+}
+.tear-text {
+  grid-area: text;
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block: 12px 24px;
+  mask-image: linear-gradient(#000 calc(100% - 24px), #0000);
+}
+.tear-in,
+.parts {
+  animation: tear-in 0.5s 0.1s both;
+}
+@keyframes tear-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.tear-in > * + * {
+  margin-top: 16px !important;
+}
+.tear-when {
+  width: fit-content;
+  padding: 1px 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--f-display);
+  font-weight: 600;
+  border-radius: 4px;
+}
+.tear :is(h1, h2) {
+  font-family: var(--f-display);
+  font-size: clamp(36px, 3.5vw, 58px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+[data-lang="ar"] .tear :is(h1, h2) {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+.tear-in p {
+  max-width: 34em;
+  line-height: 1.65;
+}
+[data-lang="ar"] .tear-in p {
+  line-height: 1.85;
+}
+.tear .works button,
+.tear .contact-links a:not(.primary) {
+  background: #f7f6f2;
+}
+
+/* ---- the thing itself ---- */
+.bench {
+  grid-area: bench;
+  touch-action: none;
+  cursor: grab;
+}
+.bench:active {
+  cursor: grabbing;
+}
+.bench:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -6px;
+  border-radius: 14px;
+}
+.tear[data-mode="flat"] .bench {
+  cursor: auto;
+  touch-action: auto;
+}
+.tear-flat {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pin-lines path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  transition: opacity 0.3s;
+  opacity: 0;
+}
+.pin {
+  position: fixed;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.pin b,
+.parts li::before {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 50%;
+  font: 700 17px/1 var(--f-display);
+}
+.pin b {
+  margin: -16px;
+}
+.tear-lit {
+  position: absolute;
+  inset: auto 0 12px;
+  text-align: center;
+  pointer-events: none;
+}
+.tear-lit span {
+  display: inline-block;
+  padding: 4px 18px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 22px/1.6 var(--f-display);
+  border-radius: 6px;
+  animation: tear-in 0.35s both;
+}
+
+/* ---- the parts list ---- */
+.parts {
+  grid-area: parts;
+  align-self: center;
+}
+.parts h3 {
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+  font: 700 24px/1.3 var(--f-display);
+}
+.parts ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: part;
+}
+.parts li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 14px 0;
+  padding-inline-start: 46px;
+  border-bottom: 1px solid var(--line);
+  counter-increment: part;
+}
+.parts li::before {
+  content: counter(part);
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 0;
+}
+.parts strong {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 18px;
+}
+.parts span {
+  color: var(--soft);
+  line-height: 1.5;
+}
+
+/* ---- the row of things ---- */
+.tear-hands {
+  grid-area: hands;
+  display: grid;
+  grid-template: "pull tray steps" / minmax(200px, 25vw) minmax(0, 1fr) minmax(200px, 19vw);
+  align-items: center;
+  gap: 24px;
+  padding-block: 8px 20px;
+}
+.pull {
+  grid-area: pull;
+  display: grid;
+  gap: 2px;
+  max-width: 250px;
+  font-family: var(--f-display);
+  font-weight: 600;
+}
+.pull input {
+  width: 100%;
+  height: 28px;
+  accent-color: var(--ink);
+}
+.tray {
+  grid-area: tray;
+  display: flex;
+  justify-content: safe center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.story .tray button {
+  flex: none;
+  width: clamp(44px, 4.1vw, 66px);
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+.tray button > img {
+  width: 88%;
+  height: auto;
+}
+.tray img {
+  transition: scale 0.2s;
+}
+.tray button:hover img {
+  scale: 1.1;
+}
+.story .tray [aria-current] {
+  background: var(--accent);
+}
+.tray-all {
+  display: grid;
+  grid-template-columns: 42% 42%;
+  place-content: center;
+}
+.tray-all img {
+  width: 100%;
+  height: auto;
+}
+.tear-steps {
+  grid-area: steps;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.story .tear-next {
+  min-height: 52px;
+  padding: 0 28px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 19px/1 var(--f-display);
+  white-space: nowrap;
+  border-radius: 8px;
+}
+.story .tear-next:hover {
+  background: #1b2323;
+}
+.story .tear-prev {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+}
+.story .tear-prev:hover {
+  background: var(--accent);
+}
+.tear-prev svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[dir="rtl"] .tear-prev svg {
+  scale: -1 1;
+}
+
+/* A low window: smaller words, so the thing keeps its room. */
+@media (max-height: 720px) {
+  .tear :is(h1, h2) {
+    font-size: 32px;
+  }
+  .tear-in {
+    font-size: 16px;
+  }
+  .parts li {
+    padding-block: 9px;
+  }
+  .parts li::before {
+    top: 9px;
+  }
+}
+@media (max-width: 1080px) {
+  .tear {
+    grid-template: "text bench" minmax(0, 1.25fr) "parts bench" auto "hands hands" auto / minmax(290px, 36vw) minmax(0, 1fr);
+    column-gap: 16px;
+    padding-inline: 24px;
+  }
+  .tear-hands {
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+  .parts h3 {
+    display: none;
+  }
+  .parts li {
+    padding-block: 8px;
+    padding-inline-start: 42px;
+  }
+  .parts li::before {
+    top: 8px;
+  }
+}
+/* A phone, upright: the thing above, the words under it. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .tear {
+    display: flex;
+    flex-direction: column;
+    padding: 50px 0 0;
+  }
+  .s-teardown .dock {
+    height: 50px;
+    padding-inline: 6px;
+  }
+  .bench {
+    order: 0;
+    flex: none;
+    height: 40dvh;
+  }
+  .tear-words {
+    order: 1;
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 20px 0;
+    mask-image: linear-gradient(#000 calc(100% - 24px), #0000);
+  }
+  .tear-text {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    mask-image: none;
+  }
+  .parts {
+    padding: 10px 0 24px;
+  }
+  .tear-hands {
+    order: 3;
+    flex: none;
+    grid-template: "pull steps" "tray tray" / minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    margin-top: auto;
+    padding: 10px 16px max(8px, env(safe-area-inset-bottom));
+    background: #ecebe6;
+    border-top: 1px solid var(--line);
+  }
+  .tear :is(h1, h2) {
+    font-size: 30px;
+  }
+  .tear-in > * + * {
+    margin-top: 8px !important;
+  }
+  .pull {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px;
+    max-width: none;
+    font-size: 15px;
+  }
+  .story .tray button {
+    width: 50px;
+    height: 50px;
+  }
+  .story .tear-next {
+    min-height: 46px;
+    padding: 0 20px;
+    font-size: 17px;
+  }
+  .story .tear-prev {
+    width: 46px;
+    height: 46px;
+  }
+  .tear-lit {
+    bottom: 0;
+  }
+  .tear-lit span {
+    font-size: 17px;
+  }
+  .pin b {
+    width: 26px;
+    height: 26px;
+    margin: -13px;
+    font-size: 14px;
+  }
+}
+/* A phone on its side: words and parts in one column, no row of things. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .tear {
+    grid-template: "words bench" minmax(0, 1fr) "hands hands" auto / 44vw minmax(0, 1fr);
+    padding: 48px 20px 0;
+  }
+  .s-teardown .dock {
+    height: 48px;
+  }
+  .tear-words {
+    grid-area: words;
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 20px;
+    mask-image: linear-gradient(#000 calc(100% - 24px), #0000);
+  }
+  .tear-text {
+    max-height: none;
+    overflow: visible;
+    padding: 0 0 8px;
+    mask-image: none;
+  }
+  .tear :is(h1, h2) {
+    font-size: 26px;
+  }
+  .tear-in > * + * {
+    margin-top: 8px !important;
+  }
+  .tear-hands {
+    grid-template: "pull steps" / 44vw 1fr;
+    padding-block: 4px 8px;
+  }
+  .pull {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .tray {
+    display: none;
+  }
+  .story .tear-next,
+  .story .tear-prev {
+    min-height: 44px;
+    height: 44px;
+  }
+}
