@@ -126,6 +126,7 @@ function Theatre() {
   return (
     <main className="shade" data-mode={lost ? "flat" : mode} data-first={act === 0 || undefined}>
       <canvas ref={canvas} aria-hidden />
+      {act > 0 && <h1 className="sr">{data.name}</h1>}
       {(lost || mode === "flat") && <div className="shade-flat" aria-hidden dangerouslySetInnerHTML={{ __html: flat(a) }} />}
       <div
         ref={lamp}

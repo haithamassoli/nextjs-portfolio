@@ -1,0 +1,173 @@
+.s-hub {
+  --f-body: var(--f-display);
+  --ink: #17201f;
+  --soft: #51605d;
+  --focus: #17201f;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.s-hub header {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 27em);
+  align-items: end;
+  gap: 4px 48px;
+  padding: 18px max(24px, 2.6vw) 30px;
+}
+.s-hub nav {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+}
+.s-hub nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  text-decoration: none;
+}
+.s-hub nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.s-hub h1 {
+  font-size: clamp(34px, 3.9vw, 72px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+[lang="ar"] .s-hub h1 {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+.s-hub header p {
+  color: var(--soft);
+  padding-bottom: 0.4em;
+}
+
+.story .six {
+  flex: 1;
+  display: flex;
+  min-height: 460px;
+}
+.six li {
+  flex: 1 1 0;
+  min-width: 0;
+  transition: flex-grow 0.6s cubic-bezier(0.25, 0.9, 0.25, 1);
+}
+.six a {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paper);
+  text-decoration: none;
+}
+.six a:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: -10px;
+}
+/* The picture ends in the colour of its own page. */
+.six-view {
+  position: relative;
+  mask-image: linear-gradient(#000 84%, #0000);
+}
+.six-view img {
+  object-fit: cover;
+  object-position: var(--at) 50%;
+}
+.six-words {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  height: 184px;
+  padding: 6px clamp(14px, 1.4vw, 28px) 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+}
+[lang="ar"] .six-words {
+  font-size: 16.5px;
+  line-height: 1.75;
+}
+.six strong {
+  font-size: clamp(19px, 1.55vw, 27px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.six strong + span {
+  max-width: 30em;
+  transition: opacity 0.25s;
+}
+
+@media (hover: hover) and (min-width: 901px) {
+  .six li:is(:hover, :focus-within) {
+    flex-grow: 2.7;
+  }
+  /* The narrow ones keep only their name, so that nobody reads a line while it breaks anew. */
+  .six:is(:hover, :focus-within) li:not(:hover, :focus-within) strong + span {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .six-view {
+    animation: six-in 0.9s calc(var(--i) * 70ms) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  @keyframes six-in {
+    from {
+      clip-path: inset(100% 0 0);
+      translate: 0 40px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .six li,
+  .six strong + span {
+    transition: none;
+  }
+}
+
+@media (max-width: 1240px) {
+  .six-words {
+    height: 216px;
+    font-size: 14.5px;
+  }
+}
+
+/* Room for two beside each other, then for one. */
+@media (max-width: 900px), (max-height: 620px) {
+  .story .six {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .six a {
+    grid-template-rows: 250px 1fr;
+  }
+  .six-words {
+    height: auto;
+    padding: 6px 22px 26px;
+  }
+}
+@media (max-width: 640px) {
+  .s-hub header {
+    display: block;
+    padding: 8px 20px 26px;
+  }
+  .s-hub h1 {
+    margin-block: 14px 10px !important;
+  }
+  .story .six {
+    grid-template-columns: 1fr;
+  }
+  .six a {
+    grid-template-rows: 70vw 1fr;
+  }
+  .story .six strong {
+    font-size: 24px;
+  }
+  .six-words {
+    gap: 4px;
+    font-size: 16.5px;
+  }
+}
