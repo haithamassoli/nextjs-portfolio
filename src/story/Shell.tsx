@@ -185,7 +185,7 @@ export function NoScript() {
   );
 }
 
-function Sheet({
+export function Sheet({
   ref,
   label,
   className,
